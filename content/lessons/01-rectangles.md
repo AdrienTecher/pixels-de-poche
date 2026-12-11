@@ -18,20 +18,27 @@ solution: |
   fill_rect(196, 115, 24, 24, bleu)
   fill_rect(145, 145, 30, 45, vert)
 defi: |
-  Garde la façade et les deux fenêtres bleues. Ajoute une porte **verte** de 30 pixels sur 45, avec son coin en `(145, 145)`. Son bas doit arriver au ras de la façade.
+  Garde la façade et les deux fenêtres bleues. Ajoute une porte verte de 30 pixels sur 45.
+  Utilise `color(0, 255, 0)` pour le vert.
+  Place son coin en `(145, 145)`. Son bas doit arriver au ras de la façade.
 check: |
-  assert get_pixel(90, 100) == (248, 220, 96), "Garde la façade couleur sable."
+  from kandinsky import color as couleur_attendue
+
+  sable_attendu = couleur_attendue(255, 220, 100)
+  bleu_attendu = couleur_attendue(0, 0, 255)
+  vert_attendu = couleur_attendue(0, 255, 0)
+  assert get_pixel(90, 100) == sable_attendu, "Garde la façade couleur sable."
   for x in (100, 196):
       for dx in (0, 23):
           for dy in (0, 23):
-              assert get_pixel(x + dx, 115 + dy) == (0, 0, 248), "Vérifie la taille et la place des deux fenêtres bleues."
+              assert get_pixel(x + dx, 115 + dy) == bleu_attendu, "Vérifie la taille et la place des deux fenêtres bleues."
   for x in range(145, 175):
       for y in range(145, 190):
-          assert get_pixel(x, y) == (0, 252, 0), "Remplis la porte en vert sur 30 pixels de large et 45 de haut."
+          assert get_pixel(x, y) == vert_attendu, "Remplis les 30 pixels sur 45 de la porte avec le vert demandé."
   for x in (144, 175):
-      assert get_pixel(x, 160) == (248, 220, 96), "La porte déborde sur le côté."
-  assert get_pixel(160, 144) == (248, 220, 96), "La porte commence à y = 145."
-  assert get_pixel(160, 190) == (248, 252, 248), "La porte s'arrête au bas de la façade."
+      assert get_pixel(x, 160) == sable_attendu, "La porte déborde sur le côté."
+  assert get_pixel(160, 144) == sable_attendu, "La porte commence à y = 145."
+  assert get_pixel(160, 190) == couleur_attendue(255, 255, 255), "La porte s’arrête au bas de la façade."
 golden:
   ms: 500
   keys: []
