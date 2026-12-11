@@ -1,5 +1,11 @@
 *, *::before, *::after { box-sizing: border-box; }
 
+/* Pupils copy what they see: `<=` must never render as a ≤ ligature they cannot type. */
+code, pre, kbd, samp, .cm-editor, .cm-content {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
 body {
   margin: 0;
   background: var(--paper);
