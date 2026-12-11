@@ -210,7 +210,7 @@ for (const width of [320, 360, 390]) {
     await verify.evaluate((node) => node.scrollIntoView({ block: "end" }));
     await verify.tap();
     const verdict = page.locator(".check-result");
-    await expect(verdict).toContainText("Il manque du bleu");
+    await expect(verdict).toContainText("Utilise le bleu demandé");
     await expect(verdict).toBeInViewport({ ratio: 1 });
     await expect(verify).toBeInViewport({ ratio: 1 });
     await expect(screen(page)).not.toBeFocused();
@@ -447,7 +447,7 @@ test("Vérifier reports failure, then accepts the solution and saves success @ru
   await openRuntimePage(page, lessonPath);
   const verify = page.getByRole("button", { name: strings.verify, exact: true });
   await verify.click();
-  await expect(page.getByRole("status").filter({ hasText: "Il manque du bleu" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Utilise le bleu demandé" })).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: strings.showSolution }).click();
   await verify.click();
