@@ -1,0 +1,65 @@
+:root {
+  color-scheme: light;
+  --paper: #F4EFE4;
+  --raised-paper: #FBF8F1;
+  --panel: #EBE4D4;
+  --rule: #D8CFBC;
+  --ink: #1B1A17;
+  --ink-2: #5B564B;
+  --cobalt: #2B3BD9;
+  --success: #1F7A4D;
+  --error: #B3261E;
+  --shell: #FDFCF8;
+  --bezel: #22211E;
+  --font-prose: "Atkinson Hyperlegible", "Atkinson fallback", sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrains fallback", monospace;
+  --shadow-card: 3px 4px 0 rgb(43 59 217 / 12%);
+  --shadow-shell: 5px 7px 0 rgb(43 59 217 / 18%);
+  --focus-ring: 2px solid var(--cobalt);
+  --focus-offset: 2px;
+}
+
+/* Match typical French line widths and vertical metrics while the web fonts load. */
+@font-face {
+  font-family: "Atkinson fallback";
+  src: local("Arial"), local("Liberation Sans");
+  size-adjust: 98.68%;
+  ascent-override: 96.27%;
+  descent-override: 29.39%;
+  line-gap-override: 0%;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Atkinson fallback";
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  size-adjust: 99.82%;
+  ascent-override: 95.17%;
+  descent-override: 29.05%;
+  line-gap-override: 0%;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains fallback";
+  src: local("Courier New"), local("Liberation Mono");
+  size-adjust: 100%;
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains fallback";
+  src: local("Courier New Bold"), local("Liberation Mono Bold");
+  size-adjust: 100%;
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+  font-weight: 600;
+  font-display: swap;
+}

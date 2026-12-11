@@ -1,0 +1,216 @@
+import {
+  KEYS, SCREEN_HEIGHT, SCREEN_WIDTH,
+  type KeyCode, type Result, type Runtime, type RuntimeUnavailable,
+} from "../runtime/index.ts";
+import demoFrame from "./demo-frame.png";
+import { element } from "./dom.ts";
+import { createLoupe } from "./loupe.ts";
+import { strings } from "./strings.ts";
+
+const keyboardKeys = new Map<string, KeyCode>([
+  ["ArrowLeft", KEYS.KEY_LEFT], ["ArrowUp", KEYS.KEY_UP],
+  ["ArrowDown", KEYS.KEY_DOWN], ["ArrowRight", KEYS.KEY_RIGHT],
+  ["Enter", KEYS.KEY_EXE], [" ", KEYS.KEY_OK],
+  ["Escape", KEYS.KEY_BACK], ["Backspace", KEYS.KEY_BACKSPACE],
+]);
+const directions = new Map<string, [number, number]>([
+  ["ArrowLeft", [-1, 0]], ["ArrowUp", [0, -1]], ["ArrowDown", [0, 1]], ["ArrowRight", [1, 0]],
+]);
+
+export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, demo = false) {
+  const runtime = result.ok ? result.value : undefined;
+  const node = element("section", "calculator");
+  node.setAttribute("aria-label", strings.screen);
+  const bezel = element("div", "bezel");
+  const screen = element("canvas", "screen");
+  screen.width = SCREEN_WIDTH;
+  screen.height = SCREEN_HEIGHT;
+  screen.tabIndex = 0;
+  screen.setAttribute("aria-label", strings.screen);
+  const instructions = element("span", "visually-hidden", strings.screenKeys);
+  instructions.id = "screen-keys";
+  screen.setAttribute("aria-describedby", instructions.id);
+  bezel.append(screen);
+  node.append(bezel, instructions);
+
+  const context = screen.getContext("2d");
+  const frame = new ImageData(SCREEN_WIDTH, SCREEN_HEIGHT);
+  frame.data.fill(255);
+  context?.putImageData(frame, 0, 0);
+  const loupe = createLoupe(screen, bezel, frame);
+  const scan = element("span", "screen-scan");
+  scan.setAttribute("aria-hidden", "true");
+  bezel.append(scan);
+  if (!result.ok && !demo) {
+    const notice = element("div", "screen-notice");
+    const [title, hint] = strings.unavailable[result.error];
+    notice.id = "screen-unavailable";
+    notice.append(element("strong", "", title), element("span", "", hint));
+    screen.setAttribute("aria-describedby", `${instructions.id} ${notice.id}`);
+    bezel.append(notice);
+  }
+
+  let raf = 0;
+  let generation: number | undefined;
+  let disposed = false;
+  function paint() {
+    if (!runtime) return;
+    const updated = runtime.readFrame();
+    if (generation !== updated.generation) {
+      generation = updated.generation;
+      frame.data.set(updated.pixels);
+      context?.putImageData(frame, 0, 0);
+      loupe.refresh();
+    }
+    raf = requestAnimationFrame(paint);
+  }
+  if (runtime) raf = requestAnimationFrame(paint);
+
+  function showStill() {
+    const image = new Image();
+    image.onload = () => {
+      if (disposed || !context || runtime?.running) return;
+      context.drawImage(image, 0, 0);
+      frame.data.set(context.getImageData(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT).data);
+      loupe.refresh();
+    };
+    image.src = demoFrame;
+  }
+
+  const footer = element("div", "screen-footer");
+  footer.append(loupe.readout, element("span", "screen-dimensions", strings.dimensions));
+  const pad = element("div", "keypad");
+  pad.setAttribute("role", "group");
+  pad.setAttribute("aria-label", strings.pad);
+  const arrows = element("div", "d-pad");
+  const actionKeys = element("div", "action-keys");
+  pad.append(arrows, actionKeys);
+  node.append(footer, pad);
+
+  const held = new Map<string, KeyCode>();
+  const pads = new Map<KeyCode, HTMLButtonElement>();
+  const pulses = new Map<KeyCode, number>();
+  const listeners = new AbortController();
+  const options = { signal: listeners.signal };
+
+  function updateKey(key: KeyCode) {
+    const down = Array.from(held.values()).includes(key);
+    runtime?.setKey(key, down);
+    pads.get(key)?.classList.toggle("held", down);
+  }
+
+  function press(source: string, key: KeyCode) {
+    if (held.has(source)) return;
+    held.set(source, key);
+    updateKey(key);
+  }
+
+  function release(source: string) {
+    const key = held.get(source);
+    if (key === undefined) return;
+    held.delete(source);
+    updateKey(key);
+  }
+
+  function releaseAll() {
+    held.clear();
+    for (const timeout of pulses.values()) clearTimeout(timeout);
+    pulses.clear();
+    for (const key of pads.values()) key.classList.remove("held");
+    runtime?.releaseAllKeys();
+  }
+
+  function addKey(parent: HTMLElement, code: KeyCode, label: string, name: string, className: string) {
+    const key = element("button", `pad-key ${className}`);
+    key.append(element("span", "key-label", label));
+    key.type = "button";
+    key.setAttribute("aria-label", name);
+    pads.set(code, key);
+    const endPointer = (event: PointerEvent) => release(`pointer:${event.pointerId}`);
+    key.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      key.focus({ preventScroll: true });
+      press(`pointer:${event.pointerId}`, code);
+    });
+    for (const type of ["pointerup", "pointercancel", "pointerleave", "lostpointercapture"] as const) {
+      key.addEventListener(type, endPointer);
+    }
+    key.addEventListener("pointermove", (event) => {
+      if (!key.hasPointerCapture(event.pointerId)) return;
+      const rect = key.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right
+        || event.clientY < rect.top || event.clientY > rect.bottom) endPointer(event);
+    });
+    const keySource = (event: KeyboardEvent) => `pad:${code}:${event.key}`;
+    key.addEventListener("keydown", (event) => {
+      if (event.key !== " " && event.key !== "Enter") return;
+      event.preventDefault();
+      press(keySource(event), code);
+    });
+    key.addEventListener("keyup", (event) => {
+      if (event.key !== " " && event.key !== "Enter") return;
+      event.preventDefault();
+      release(keySource(event));
+    });
+    key.addEventListener("blur", () => {
+      release(`pad:${code}: `);
+      release(`pad:${code}:Enter`);
+    });
+    key.addEventListener("click", (event) => {
+      if (event.detail !== 0) return;
+      const source = `click:${code}`;
+      press(source, code);
+      clearTimeout(pulses.get(code));
+      pulses.set(code, window.setTimeout(() => {
+        pulses.delete(code);
+        release(source);
+      }, 120));
+    });
+    parent.append(key);
+  }
+
+  addKey(arrows, KEYS.KEY_UP, strings.arrows.up, strings.up, "key-up");
+  addKey(arrows, KEYS.KEY_LEFT, strings.arrows.left, strings.left, "key-left");
+  addKey(arrows, KEYS.KEY_DOWN, strings.arrows.down, strings.down, "key-down");
+  addKey(arrows, KEYS.KEY_RIGHT, strings.arrows.right, strings.right, "key-right");
+  addKey(actionKeys, KEYS.KEY_BACK, strings.back, strings.back, "key-back");
+  addKey(actionKeys, KEYS.KEY_OK, strings.ok, strings.ok, "key-ok");
+  addKey(actionKeys, KEYS.KEY_EXE, strings.exe, strings.exe, "key-exe");
+
+  screen.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const key = keyboardKeys.get(event.key);
+    if (key === undefined) return;
+    event.preventDefault();
+    press(`keyboard:${event.key}`, key);
+    const direction = directions.get(event.key);
+    if (!runtime?.running && direction) loupe.move(...direction);
+  });
+  screen.addEventListener("keyup", (event) => {
+    release(`keyboard:${event.key}`);
+  });
+  screen.addEventListener("blur", releaseAll);
+  window.addEventListener("blur", releaseAll, options);
+  document.addEventListener("visibilitychange", releaseAll, options);
+
+  return {
+    node,
+    focus() { screen.focus(); },
+    showStill,
+    sweep() {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      scan.getAnimations().forEach((animation) => animation.cancel());
+      scan.animate([
+        { transform: "translateY(0)", opacity: 0.8 },
+        { transform: `translateY(${screen.clientHeight}px)`, opacity: 0 },
+      ], 180);
+    },
+    dispose() {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      listeners.abort();
+      loupe.dispose();
+      releaseAll();
+    },
+  };
+}
