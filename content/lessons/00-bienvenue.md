@@ -51,6 +51,8 @@ Lance le programme avec **Exécuter**, puis cherche ton pixel au milieu de l'éc
 Pour tracer une ligne, on allume des pixels voisins les uns après les autres. Une boucle `for` le fait à ta place :
 
 ```python
+from kandinsky import *
+
 for x in range(100, 200):
     set_pixel(x, 30, color(0, 0, 0))
 ```
