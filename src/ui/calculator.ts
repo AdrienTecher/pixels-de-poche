@@ -3,7 +3,7 @@ import {
   type KeyCode, type Result, type Runtime, type RuntimeUnavailable,
 } from "../runtime/index.ts";
 import demoFrame from "./demo-frame.png";
-import { element } from "./dom.ts";
+import { button, element } from "./dom.ts";
 import { createLoupe } from "./loupe.ts";
 import { strings } from "./strings.ts";
 
@@ -43,9 +43,17 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, de
   bezel.append(scan);
   if (!result.ok && !demo) {
     const notice = element("div", "screen-notice");
-    const [title, hint] = strings.unavailable[result.error];
+    // Without service workers (private windows in some browsers) the isolation reload never comes.
+    const reason = result.error === "not-isolated" && !("serviceWorker" in navigator) ? "no-service-worker" : result.error;
+    const [title, hint] = strings.unavailable[reason];
     notice.id = "screen-unavailable";
     notice.append(element("strong", "", title), element("span", "", hint));
+    if (reason === "not-isolated") {
+      // Safety net: the service worker normally reloads within a second or two.
+      window.setTimeout(() => {
+        notice.append(button(strings.reloadPage, () => location.reload()));
+      }, 6000);
+    }
     screen.setAttribute("aria-describedby", `${instructions.id} ${notice.id}`);
     bezel.append(notice);
   }

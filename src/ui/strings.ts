@@ -45,8 +45,13 @@ export const strings = {
   screenKeys: "Quand l’écran a le focus, les flèches, Entrée, Espace, Échap et Retour arrière commandent le programme. À l’arrêt, les flèches déplacent la lecture des pixels.",
   coordinates: (x: number, y: number) => `x ${x} · y ${y}`,
   rgb: (r: number, g: number, b: number) => `(${r}, ${g}, ${b})`,
+  reloadPage: "Recharger la page",
   unavailable: {
     "not-isolated": ["Ton navigateur prépare la calculatrice…", "La page va se recharger toute seule."],
+    "no-service-worker": [
+      "La calculatrice ne peut pas démarrer dans cette fenêtre",
+      "Ouvre la page dans une fenêtre normale, pas en navigation privée.",
+    ],
     "unsupported-browser": [
       "Ton navigateur ne peut pas faire tourner la calculatrice",
       "Essaie une version récente de Firefox, Chrome, Edge ou Safari.",
