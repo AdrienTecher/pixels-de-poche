@@ -7,11 +7,11 @@ import { button, element } from "./dom.ts";
 import { createLoupe } from "./loupe.ts";
 import { strings } from "./strings.ts";
 
-const keyboardKeys = new Map<string, KeyCode>([
-  ["ArrowLeft", KEYS.KEY_LEFT], ["ArrowUp", KEYS.KEY_UP],
-  ["ArrowDown", KEYS.KEY_DOWN], ["ArrowRight", KEYS.KEY_RIGHT],
-  ["Enter", KEYS.KEY_EXE], [" ", KEYS.KEY_OK],
-  ["Escape", KEYS.KEY_BACK], ["Backspace", KEYS.KEY_BACKSPACE],
+const keyboardKeys = new Map<string, readonly KeyCode[]>([
+  ["ArrowLeft", [KEYS.KEY_LEFT]], ["ArrowUp", [KEYS.KEY_UP]],
+  ["ArrowDown", [KEYS.KEY_DOWN]], ["ArrowRight", [KEYS.KEY_RIGHT]],
+  ["Enter", [KEYS.KEY_EXE, KEYS.KEY_OK]], [" ", [KEYS.KEY_OK]],
+  ["Escape", [KEYS.KEY_BACK]], ["Backspace", [KEYS.KEY_BACKSPACE]],
 ]);
 const directions = new Map<string, [number, number]>([
   ["ArrowLeft", [-1, 0]], ["ArrowUp", [0, -1]], ["ArrowDown", [0, 1]], ["ArrowRight", [1, 0]],
@@ -27,11 +27,11 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, de
   screen.height = SCREEN_HEIGHT;
   screen.tabIndex = 0;
   screen.setAttribute("aria-label", strings.screen);
-  const instructions = element("span", "visually-hidden", strings.screenKeys);
+  const instructions = element("p", "key-legend", strings.screenKeys.join(" "));
   instructions.id = "screen-keys";
   screen.setAttribute("aria-describedby", instructions.id);
   bezel.append(screen);
-  node.append(bezel, instructions);
+  node.append(bezel);
 
   const context = screen.getContext("2d");
   const frame = new ImageData(SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -43,16 +43,13 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, de
   bezel.append(scan);
   if (!result.ok && !demo) {
     const notice = element("div", "screen-notice");
-    // Without service workers (private windows in some browsers) the isolation reload never comes.
-    const reason = result.error === "not-isolated" && !("serviceWorker" in navigator) ? "no-service-worker" : result.error;
+    const preparing = result.error === "not-isolated" && document.documentElement.dataset.isolationReload === "pending";
+    const reason = preparing ? "preparing" : result.error;
     const [title, hint] = strings.unavailable[reason];
     notice.id = "screen-unavailable";
     notice.append(element("strong", "", title), element("span", "", hint));
-    if (reason === "not-isolated") {
-      // Safety net: the service worker normally reloads within a second or two.
-      window.setTimeout(() => {
-        notice.append(button(strings.reloadPage, () => location.reload()));
-      }, 6000);
+    if (result.error === "not-isolated") {
+      notice.append(button(strings.reloadPage, () => location.reload(), "button button-small"));
     }
     screen.setAttribute("aria-describedby", `${instructions.id} ${notice.id}`);
     bezel.append(notice);
@@ -93,31 +90,31 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, de
   const arrows = element("div", "d-pad");
   const actionKeys = element("div", "action-keys");
   pad.append(arrows, actionKeys);
-  node.append(footer, pad);
+  node.append(footer, pad, instructions);
 
-  const held = new Map<string, KeyCode>();
+  const held = new Map<string, readonly KeyCode[]>();
   const pads = new Map<KeyCode, HTMLButtonElement>();
   const pulses = new Map<KeyCode, number>();
   const listeners = new AbortController();
   const options = { signal: listeners.signal };
 
   function updateKey(key: KeyCode) {
-    const down = Array.from(held.values()).includes(key);
+    const down = Array.from(held.values()).some((keys) => keys.includes(key));
     runtime?.setKey(key, down);
     pads.get(key)?.classList.toggle("held", down);
   }
 
-  function press(source: string, key: KeyCode) {
+  function press(source: string, keys: readonly KeyCode[]) {
     if (held.has(source)) return;
-    held.set(source, key);
-    updateKey(key);
+    held.set(source, keys);
+    keys.forEach(updateKey);
   }
 
   function release(source: string) {
-    const key = held.get(source);
-    if (key === undefined) return;
+    const keys = held.get(source);
+    if (keys === undefined) return;
     held.delete(source);
-    updateKey(key);
+    keys.forEach(updateKey);
   }
 
   function releaseAll() {
@@ -137,8 +134,9 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, de
     const endPointer = (event: PointerEvent) => release(`pointer:${event.pointerId}`);
     key.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
-      key.focus({ preventScroll: true });
-      press(`pointer:${event.pointerId}`, code);
+      event.preventDefault();
+      screen.focus({ preventScroll: true });
+      press(`pointer:${event.pointerId}`, [code]);
     });
     for (const type of ["pointerup", "pointercancel", "pointerleave", "lostpointercapture"] as const) {
       key.addEventListener(type, endPointer);
@@ -153,7 +151,7 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, de
     key.addEventListener("keydown", (event) => {
       if (event.key !== " " && event.key !== "Enter") return;
       event.preventDefault();
-      press(keySource(event), code);
+      press(keySource(event), [code]);
     });
     key.addEventListener("keyup", (event) => {
       if (event.key !== " " && event.key !== "Enter") return;
@@ -167,7 +165,7 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, de
     key.addEventListener("click", (event) => {
       if (event.detail !== 0) return;
       const source = `click:${code}`;
-      press(source, code);
+      press(source, [code]);
       clearTimeout(pulses.get(code));
       pulses.set(code, window.setTimeout(() => {
         pulses.delete(code);
@@ -181,16 +179,16 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, de
   addKey(arrows, KEYS.KEY_LEFT, strings.arrows.left, strings.left, "key-left");
   addKey(arrows, KEYS.KEY_DOWN, strings.arrows.down, strings.down, "key-down");
   addKey(arrows, KEYS.KEY_RIGHT, strings.arrows.right, strings.right, "key-right");
-  addKey(actionKeys, KEYS.KEY_BACK, strings.back, strings.back, "key-back");
+  addKey(actionKeys, KEYS.KEY_BACK, strings.stop, strings.backKey, "key-back");
   addKey(actionKeys, KEYS.KEY_OK, strings.ok, strings.ok, "key-ok");
   addKey(actionKeys, KEYS.KEY_EXE, strings.exe, strings.exe, "key-exe");
 
   screen.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const key = keyboardKeys.get(event.key);
-    if (key === undefined) return;
+    const keys = keyboardKeys.get(event.key);
+    if (keys === undefined) return;
     event.preventDefault();
-    press(`keyboard:${event.key}`, key);
+    press(`keyboard:${event.key}`, keys);
     const direction = directions.get(event.key);
     if (!runtime?.running && direction) loupe.move(...direction);
   });
