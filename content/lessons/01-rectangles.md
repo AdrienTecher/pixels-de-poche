@@ -38,7 +38,7 @@ golden:
   seed: 1
 ---
 
-Tu vas dessiner une maison en posant des rectangles les uns sur les autres. Le premier rectangle sera le mur. Tu y placeras ensuite deux fenêtres de la même taille, l'une près du bord gauche et l'autre près du bord droit.
+Tu vas dessiner une maison en posant des rectangles les uns sur les autres. Le premier rectangle sera le mur. Tu y placeras ensuite deux fenêtres de la même taille, près des bords gauche et droit.
 
 ## Poser le mur
 
@@ -51,7 +51,7 @@ fill_rect(80, 95, 160, 95, sable)
 
 La ligne `sable = ...` donne un nom à une couleur. Dans `color(255, 220, 100)`, beaucoup de rouge et de vert donnent du jaune. Un peu de bleu adoucit le mélange.
 
-Les deux premiers nombres de `fill_rect` placent le coin en haut à gauche, à `x = 80` et `y = 95`. Les deux suivants donnent la largeur (160 pixels) et la hauteur (95 pixels). Le dernier argument est la couleur qui remplit l'intérieur du rectangle.
+Les deux premiers nombres de `fill_rect` placent le coin en haut à gauche, à `x = 80` et `y = 95`. Les deux suivants donnent la largeur (160 pixels) et la hauteur (95 pixels). Le dernier argument est la couleur qui remplit l’intérieur du rectangle.
 
 Le mur occupe les lignes 95 à 189. Tu peux viser `y = 189` avec la loupe pour trouver le dernier pixel du mur sur une colonne.
 
@@ -67,8 +67,8 @@ fill_rect(100, 115, 24, 24, bleu)
 fill_rect(196, 115, 24, 24, bleu)
 ```
 
-Le bleu contient seulement la troisième lumière du mélange. Les deux fenêtres démarrent à la hauteur 115 et mesurent chacune 24 pixels de côté. Le premier nombre passe de 100 à 196 pour déplacer la deuxième vers la droite.
+Dans `color(0, 0, 255)`, seule la lumière bleue est allumée. Les deux fenêtres démarrent à la hauteur 115 et mesurent chacune 24 pixels de côté. Le premier nombre passe de 100 à 196 pour déplacer la deuxième vers la droite.
 
-L'ordre des lignes compte. Dessine les fenêtres après le mur pour qu'elles restent visibles. Si tu traces le mur en dernier, sa couleur recouvre les fenêtres.
+L’ordre des lignes compte. Dessine les fenêtres après le mur pour qu’elles restent visibles. Si tu traces le mur en dernier, sa couleur recouvre les fenêtres.
 
-Ajoute les deux fenêtres dans ton éditeur. Pour placer une porte au ras du mur, tu peux additionner sa position de départ et sa hauteur. À partir de 145, une hauteur de 45 donne 190. Le dernier pixel peint est donc à 189, comme pour le mur.
+Ajoute les deux fenêtres dans ton éditeur. Tu peux poser une porte au ras du mur. Additionne alors la position de départ de la porte et sa hauteur. À partir de 145, une hauteur de 45 donne 190. Le dernier pixel peint est donc à 189, comme pour le mur.

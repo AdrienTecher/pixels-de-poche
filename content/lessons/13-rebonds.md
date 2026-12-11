@@ -1,6 +1,6 @@
 ---
-title: "Projet : Rebonds"
-summary: "Renvoie une balle avec une raquette et traverse trois murs de briques."
+title: "Projet : Rebonds"
+summary: "Renvoie une balle avec une raquette et franchis trois murs de briques."
 kind: projet
 starter: |
   from kandinsky import *
@@ -118,7 +118,7 @@ solution: |
       while not keydown(KEY_OK):
           sleep(0.05)
 defi: |
-  Fais repartir la balle vers la gauche si elle touche le tiers gauche de la raquette, et vers la droite si elle touche le tiers droit. Garde le même mouvement horizontal si elle touche le milieu. Essaie de viser des briques différentes avec le même service.
+  Fais repartir la balle vers la gauche si elle touche le tiers gauche de la raquette. Fais-la repartir vers la droite si elle touche le tiers droit. Garde le même mouvement horizontal si elle touche le milieu. Essaie de viser des briques différentes en lançant la balle de la même façon.
 golden:
   ms: 4600
   keys:
@@ -131,9 +131,9 @@ Tu vas renvoyer une balle carrée vers un mur de briques. La raquette suit les f
 
 ## 1. Construis le mur
 
-Lance le code de départ. Dans `mur(niveau)`, chaque ligne donne une rangée de cinq briques, avec un coin calculé à partir de la ligne et de la colonne. Les briques mesurent 52 pixels sur 14. Elles sont espacées de 58 pixels à l'horizontale et de 20 à la verticale.
+Lance le code de départ. Dans `mur(niveau)`, chaque ligne donne une rangée de cinq briques. Le coin de chaque brique se calcule à partir de la ligne et de la colonne. Les briques mesurent 52 pixels sur 14. Elles sont espacées de 58 pixels à l’horizontale et de 20 à la verticale.
 
-`append((x, y))` ajoute le coin de la brique à la fin de la liste `briques`. `return briques` permet de récupérer cette liste pour les collisions. Essaie `mur(2)` pour obtenir deux rangées.
+La méthode `append((x, y))` ajoute le coin de la brique à la fin de la liste `briques`. Avec `return briques`, on récupère cette liste pour les collisions. Essaie `mur(2)` pour obtenir deux rangées.
 
 ## 2. Repère la brique touchée
 
@@ -154,11 +154,11 @@ fill_rect(44, 64, 10, 10, color(0, 0, 255))
 draw_string(str(impact([(18, 54)], 44, 64)), 10, 4)
 ```
 
-`impact` reçoit la liste des briques encore là et le coin de la balle. Une balle entièrement en dehors de la bande des briques peut renvoyer `None` tout de suite. Ce mot représente ici l'absence de contact. Sinon, teste les quatre bords comme dans la leçon sur les collisions. Dès qu'une brique est touchée, renvoie son numéro dans la liste. L'exemple affiche 0 pour la première brique. Essaie de déplacer la balle à `y = 68` dans le dessin et l'appel.
+`impact` reçoit la liste des briques encore là et le coin de la balle. La balle peut être entièrement hors de la bande des briques. La fonction peut alors renvoyer `None` tout de suite. Ce mot représente ici l’absence de contact. Sinon, teste les quatre bords comme dans la leçon sur les collisions. Dès qu’une brique est touchée, renvoie son numéro dans la liste. L’exemple affiche 0 pour la première brique. Essaie de déplacer la balle à `y = 68` dans le dessin et l’appel.
 
 ## 3. Fais rebondir la balle
 
-Garde `mur` et ajoute `impact`. Le code de départ fixe la taille des objets. La balle fait 10 pixels de côté. La raquette a son haut à 198 et reste dans l'intervalle de 0 à 264. Enlève le dessin de départ en bas de l'éditeur et ajoute la manche et les appels de cette étape. Tu peux aussi essayer le bloc complet.
+Garde `mur` et ajoute `impact`. Le code de départ fixe la taille des objets. La balle fait 10 pixels de côté. La raquette a son haut à 198 et reste dans l’intervalle de 0 à 264. Enlève le dessin de départ en bas de l’éditeur. Ajoute la manche et les appels de cette étape. Tu peux aussi essayer le bloc complet.
 
 ```python
 from kandinsky import *
@@ -254,12 +254,12 @@ while True:
         sleep(0.05)
 ```
 
-`retire` enlève la brique numéro `i` avec `pop(i)`. La fonction retrouve son coin et repeint juste ce rectangle en blanc. Dans `manche`, l'écran est effacé au départ du niveau. Pendant le jeu, tu effaces l'ancienne balle et tu touches à la raquette seulement si elle a bougé.
+`retire` enlève la brique numéro `i` avec `pop(i)`. La fonction retrouve son coin et repeint juste ce rectangle en blanc. Dans `manche`, l’écran est effacé au départ du niveau. Pendant le jeu, tu effaces l’ancienne balle. Tu touches à la raquette seulement si elle a bougé.
 
-La balle avance d'abord selon `dx`. Près d'un bord, bloque `nx` à 0 ou 310 et inverse `dx`. Si le déplacement rencontre une brique, retire-la, garde l'ancien `x` et inverse aussi le déplacement horizontal. Fais ensuite la même chose selon `dy`, avec le plafond à 26. Tester un axe après l'autre permet de savoir quelle direction inverser. Tu peux toucher deux briques dans un même tour, une pendant chaque déplacement.
+La balle avance d’abord selon `dx`. Près d’un bord, bloque `nx` à 0 ou 310 et inverse `dx`. Si le déplacement rencontre une brique, retire-la, garde l’ancien `x` et inverse aussi le déplacement horizontal. Fais ensuite la même chose selon `dy`, avec le plafond à 26. Tester un axe après l’autre permet de savoir quelle direction inverser. Tu peux toucher deux briques dans un même tour, une pendant chaque déplacement.
 
 En descendant, regarde si le bas de la balle atteint le haut de la raquette. Si leurs largeurs se recouvrent, pose la balle en `y = 188` et inverse `dy`. Si elle rate la raquette, `return False` termine la manche. Quand la liste des briques est vide, `return True` autorise le niveau suivant.
 
 Dans la dernière boucle, une manche gagnée fait avancer `niveau`. Une manche perdue ou le passage au niveau 4 suffit pour afficher le résultat. Une nouvelle pression sur OK ramène au premier mur.
 
-Pour modifier l'angle, calcule `nx + 5 - raquette` au moment du rebond. C'est l'écart entre le centre de la balle et le bord gauche de la raquette. Au-dessous de 18, choisis un `dx` négatif. À partir de 38, donne-lui une valeur positive. Entre ces deux seuils, il garde sa valeur.
+Pour modifier l’angle, calcule `nx + 5 - raquette` au moment du rebond. C’est l’écart entre le centre de la balle et le bord gauche de la raquette. Au-dessous de 18, choisis un `dx` négatif. À partir de 38, donne-lui une valeur positive. Entre ces deux seuils, il garde sa valeur.

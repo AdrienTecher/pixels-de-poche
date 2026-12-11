@@ -1,5 +1,5 @@
 ---
-title: "Une enseigne pour l'atelier"
+title: "Une enseigne pour l’atelier"
 summary: "Écris une enseigne en couleur et compose une ligne de texte avec un nombre."
 kind: dessin
 starter: |
@@ -21,7 +21,7 @@ solution: |
   draw_string("Atelier", 50, 70, blanc, bleu)
   draw_string(ligne, 50, 105, jaune, bleu)
 defi: |
-  Garde « Atelier » et affiche **Places : 7** en jaune sur le panneau bleu à partir de `(50, 105)`. Fais le nombre avec la variable `places` et construis le texte dans la variable `ligne`.
+  Garde « Atelier » et affiche **Places : 7** en jaune sur le panneau bleu à partir de `(50, 105)`. Range le nombre dans la variable `places` et construis le texte dans la variable `ligne`.
 check: |
   assert globals().get("places") == 7, "Donne la valeur 7 à la variable places."
   assert globals().get("ligne") == "Places : 7", "Construis le texte Places : 7 dans la variable ligne."
@@ -59,11 +59,11 @@ fill_rect(30, 55, 260, 100, bleu)
 draw_string("Atelier", 50, 70, blanc, bleu)
 ```
 
-`fill_rect` prépare un panneau bleu de 260 pixels sur 100. Dans `draw_string`, le premier argument est le texte entre guillemets. Les nombres 50 et 70 placent le coin en haut à gauche de ce texte. `blanc` colore les lettres et `bleu` remplit le fond derrière elles.
+`fill_rect` prépare un panneau bleu de 260 pixels sur 100. Dans `draw_string`, le premier argument est le texte entre guillemets. Les nombres 50 et 70 placent le coin en haut à gauche de ce texte. Ici, `blanc` colore les lettres. Le dernier, `bleu`, remplit le fond derrière elles.
 
-Essaie un fond blanc avec des lettres bleues. Tu verras un petit cadre clair sur le panneau. Pour que le fond des lettres se fonde dans le panneau, reprends la couleur du rectangle en dernier argument.
+Essaie un fond blanc avec des lettres bleues. Tu verras un petit cadre clair sur le panneau. Pour raccorder le fond des lettres au panneau, reprends la couleur du rectangle en dernier argument.
 
-Chaque caractère occupe 10 pixels de large et 18 pixels de haut. Même un espace prend de la place. Avec sept lettres, « Atelier » occupe 70 pixels de large. Si tu écris près du bord droit, la suite du texte ne descend pas toute seule à la ligne.
+Chaque caractère occupe 10 pixels de large et 18 pixels de haut. Même un espace prend de la place. Avec sept lettres, « Atelier » occupe 70 pixels de large. Si tu écris près du bord droit, le texte ne va pas seul à la ligne.
 
 ## Mettre un nombre dans le texte
 
@@ -75,8 +75,8 @@ ligne = "Places : " + str(places)
 draw_string(ligne, 50, 105)
 ```
 
-`places` contient le nombre 4. `str(places)` fabrique le texte `"4"` à partir de ce nombre. Le signe `+` colle ce texte à la fin de `"Places : "`. L'espace juste avant le guillemet laisse un blanc après les deux-points.
+`places` contient le nombre 4. `str(places)` fabrique le texte `"4"` à partir de ce nombre. Le signe `+` colle ce texte à la fin de `"Places : "`. L’espace juste avant le guillemet laisse un blanc après les deux-points.
 
-Ici, l'appel à `draw_string` prend le texte déjà composé et le place en `(50, 105)`. Avec seulement ces trois arguments, les lettres sont noires sur fond blanc.
+Ici, l’appel à `draw_string` prend le texte déjà composé et le place en `(50, 105)`. Avec seulement ces trois arguments, les lettres sont noires sur fond blanc.
 
-Essaie avec 12 places. Puis reprends ton panneau bleu et prépare la deuxième ligne dans l'éditeur. Sa hauteur suffit pour laisser un peu de bleu entre le titre et elle.
+Essaie avec 12 places. Puis reprends ton panneau bleu et prépare la deuxième ligne dans l’éditeur. Placée à la hauteur 105, elle laisse un peu de bleu entre le titre et elle.

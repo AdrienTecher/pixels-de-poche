@@ -30,7 +30,7 @@ solution: |
           ancien = message
       sleep(0.04)
 defi: |
-  Fais afficher « Les deux » quand tu tiens les deux flèches horizontales ensemble. Relâche une flèche pour retrouver l'autre direction à l'écran.
+  Fais afficher « Les deux » quand tu tiens les deux flèches horizontales ensemble. Relâche une flèche pour retrouver l’autre direction à l’écran.
 golden:
   ms: 3600
   keys:
@@ -43,7 +43,7 @@ golden:
   seed: 5
 ---
 
-Tu vas fabriquer un indicateur qui affiche la flèche que tu tiens enfoncée. Le code de départ lit le clavier une seule fois. Avec une boucle, l'écran répondra aussi aux touches que tu presses après le lancement.
+Tu vas fabriquer un indicateur. Il affiche le nom de la flèche que tu tiens enfoncée. Le code de départ lit le clavier une seule fois. Avec une boucle, l’écran répondra aussi aux touches que tu presses après le lancement.
 
 ## Lire le clavier à chaque tour
 
@@ -67,12 +67,12 @@ while True:
     sleep(0.04)
 ```
 
-`ion` permet de lire les touches. `KEY_LEFT` désigne la flèche de gauche. `keydown(KEY_LEFT)` vaut `True` tant que tu la tiens enfoncée. `elif` teste la flèche de droite seulement si le premier test était faux. `else` choisit le mot qui s'affiche quand les deux flèches sont relâchées.
+Le module `ion` permet de lire les touches. Le nom `KEY_LEFT` désigne la flèche de gauche. L’appel `keydown(KEY_LEFT)` vaut `True` tant que tu la tiens enfoncée. Le mot `elif` teste la flèche de droite seulement si le premier test était faux. Le mot `else` choisit le message affiché quand les deux flèches sont relâchées.
 
-La variable `ancien` commence avec un texte vide. `!=` signifie « différent de ». Si le message change, `draw_string` l'écrit en `(50, 100)`. Les espaces ajoutés à la fin peignent du blanc derrière la fin de l'ancien mot. Ensuite, `ancien = message` mémorise ce qui vient d'être écrit. Avec `sleep(0.04)`, chaque lecture est séparée de la suivante par une courte pause.
+La variable `ancien` commence avec un texte vide. Le signe `!=` signifie « différent de ». Si le message change, `draw_string` l’écrit en `(50, 100)`. Les espaces ajoutés à la fin peignent du blanc derrière la fin de l’ancien mot. Ensuite, `ancien = message` mémorise ce qui vient d’être écrit. Avec `sleep(0.04)`, une courte pause sépare chaque lecture de la suivante.
 
 ## Tester deux touches ensemble
 
-Lance l'exemple, puis sélectionne l'écran de la calculatrice si tu as cliqué ailleurs. Essaie gauche, droite, puis relâche les touches. Si tu tiens les deux flèches avec le clavier de l'ordinateur, le premier test gagne et tu lis « Gauche ». Garde la droite enfoncée et relâche seulement la gauche. Le texte change dès la lecture suivante.
+Lance l’exemple, puis sélectionne l’écran de la calculatrice si tu as cliqué ailleurs. Essaie gauche, droite, puis relâche les touches. Si tu tiens les deux flèches avec le clavier de l’ordinateur, le premier test l’emporte. Tu lis « Gauche ». Garde la droite enfoncée et relâche seulement la gauche. Le texte change dès la lecture suivante.
 
-Ajoute un test `if keydown(KEY_LEFT) and keydown(KEY_RIGHT):` tout en haut de la série. `and` exige que les deux tests soient vrais au même tour. La branche « Gauche » peut alors démarrer par `elif`, comme celle de droite. Le test le plus précis passe en premier.
+Ajoute un test `if keydown(KEY_LEFT) and keydown(KEY_RIGHT):` tout en haut de la série. Le mot `and` exige que les deux tests soient vrais au même tour. La branche « Gauche » peut alors démarrer par `elif`, comme celle de droite. Le test des deux flèches, le plus précis, passe en premier.

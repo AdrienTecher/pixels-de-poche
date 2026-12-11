@@ -1,6 +1,6 @@
 ---
 title: "Pilote ton personnage"
-summary: "Déplace un personnage dans les quatre directions sans laisser de trace ni sortir de l'écran."
+summary: "Déplace un personnage dans les quatre directions sans laisser de trace ni sortir de l’écran."
 kind: interactif
 starter: |
   from kandinsky import *
@@ -49,7 +49,7 @@ solution: |
           fill_rect(x, y, 20, 20, couleur)
       sleep(0.04)
 defi: |
-  Pilote le carré avec les quatre flèches. Fais-le devenir **rouge** dès qu'il touche un bord de l'écran, puis **bleu** dès qu'il s'en éloigne.
+  Pilote le carré avec les quatre flèches. Fais-le devenir **rouge** dès qu’il touche un bord de l’écran, puis **bleu** dès qu’il s’en éloigne.
 golden:
   ms: 3800
   keys:
@@ -60,7 +60,7 @@ golden:
   seed: 6
 ---
 
-Tu vas guider un carré avec les flèches. Il s'arrêtera au bord de l'écran, même si tu continues à appuyer. Le code dans l'éditeur sait déjà aller vers la droite.
+Tu vas guider un carré avec les flèches. Il s’arrêtera au bord de l’écran, même si tu continues à appuyer. Le code dans l’éditeur sait déjà aller vers la droite.
 
 ## Préparer la nouvelle position
 
@@ -89,12 +89,12 @@ while True:
     sleep(0.04)
 ```
 
-`nx` garde la prochaine position. Elle commence avec la valeur de `x`. La flèche de gauche en retire cinq pixels et celle de droite en ajoute cinq. Tant que tu ne touches à rien, `nx` reste égal à `x`.
+La variable `nx` garde la prochaine position. Elle commence avec la valeur de `x`. La flèche de gauche en retire cinq pixels et celle de droite en ajoute cinq. Tant que tu ne touches à rien, `nx` reste égal à `x`.
 
-`min(300, nx)` prend le plus petit des deux nombres. Cela coupe le déplacement à 300, car il faut garder les 20 pixels du carré sur l'écran. Puis `max(0, ...)` prend le plus grand des deux et empêche de passer sous zéro. Le dernier test efface et redessine le carré seulement si sa position a changé. La pause donne du temps entre deux lectures.
+L’appel `min(300, nx)` prend le plus petit des deux nombres. Il coupe le déplacement à 300, car les 20 pixels du carré doivent rester sur l’écran. Puis `max(0, ...)` prend le plus grand des deux et empêche de passer sous zéro. Le dernier test efface et redessine le carré seulement si sa position a changé. La pause donne du temps entre deux lectures.
 
 ## Monter et descendre
 
-Tu peux faire la même chose avec une variable `y` qui démarre à 100 et une prochaine position `ny`. Prépare `ny` avant de modifier le dessin. Avec `KEY_UP`, enlève `vitesse`. Avec `KEY_DOWN`, ajoute-la. La dernière position permise est `222 - 20`, soit 202.
+Tu peux faire la même chose avec une variable `y`, qui démarre à 100. Tu peux aussi lui associer une variable `ny` pour la position suivante. Prépare `ny` avant de modifier le dessin. Avec `KEY_UP`, enlève `vitesse`. Avec `KEY_DOWN`, ajoute-la. La dernière position permise est `222 - 20`, soit 202.
 
-Teste ensuite `nx != x or ny != y`. `or` demande qu'au moins une des deux coordonnées ait changé. Efface le carré en `(x, y)`, copie `nx` dans `x` et `ny` dans `y`, puis dessine. Essaie de tenir une flèche horizontale et une flèche verticale ensemble. Les deux coordonnées changent pendant le même tour. Pour tester les limites, garde la flèche du bas enfoncée jusqu'à ce que le carré s'arrête. Le dernier pixel du carré doit se trouver sur la ligne 221.
+Teste ensuite `nx != x or ny != y`. Le mot `or` demande qu’au moins une des deux coordonnées ait changé. Efface le carré en `(x, y)`, copie `nx` dans `x` et `ny` dans `y`, puis dessine. Essaie de tenir une flèche horizontale et une flèche verticale ensemble. Les deux coordonnées changent pendant le même tour. Pour tester les limites, garde la flèche du bas enfoncée jusqu’à ce que le carré s’arrête. Le dernier pixel du carré doit se trouver sur la ligne 221.

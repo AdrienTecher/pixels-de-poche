@@ -1,5 +1,5 @@
 ---
-title: "Une vitesse réglée par l'horloge"
+title: "Une vitesse réglée par l’horloge"
 summary: "Fais avancer un carré à intervalles réguliers et change sa cadence avec une touche."
 kind: interactif
 starter: |
@@ -43,7 +43,7 @@ solution: |
           fill_rect(x, 100, 20, 20, couleur)
       sleep(0.01)
 defi: |
-  Garde le même pas de temps et fais avancer le carré de **10 pixels au lieu de 5** tant que la flèche de droite est enfoncée. Fais-le passer à l'orange à cette vitesse, puis revenir au bleu quand tu relâches.
+  Garde le même pas de temps. Tant que la flèche de droite reste enfoncée, avance le carré de **10 pixels** par pas. Le reste du temps, garde 5 pixels. Fais-le passer à l’orange à cette vitesse, puis revenir au bleu quand tu relâches.
 golden:
   ms: 4200
   keys:
@@ -53,13 +53,13 @@ golden:
   seed: 10
 ---
 
-Tu vas faire avancer un carré au rythme d'une horloge. Il parcourra la même distance par pas de temps sur ton ordinateur et sur la calculatrice.
+Tu vas faire avancer un carré au rythme d’une horloge. Il parcourra la même distance par pas de temps sur ton ordinateur et sur la calculatrice.
 
-## Séparer le calcul de l'attente
+## Séparer le calcul de l’attente
 
-Une vraie calculatrice exécute Python beaucoup plus lentement que ton ordinateur dans le navigateur. Si un carré avance une fois à chaque tour d'une boucle, il avance autant de fois que la machine peut faire de tours. Même une pause de durée égale à la fin de chaque tour laisse s'ajouter le temps passé à calculer et à dessiner.
+Une vraie calculatrice exécute Python beaucoup plus lentement que ton ordinateur dans le navigateur. Un carré peut avancer une fois à chaque tour de boucle. Il avance alors autant que la machine peut faire de tours. Mets même une pause de durée égale à la fin de chaque tour. Le temps passé à calculer et à dessiner s’y ajoute encore.
 
-On peut donner des rendez-vous au programme. À chaque rendez-vous, le jeu avance d'un pas. `monotonic()`, dans le module `time`, lit une horloge en secondes. Ici, on prévoit un prochain rendez-vous, puis on ajoute toujours le même intervalle.
+Tu peux fixer des rendez-vous au programme. À chaque rendez-vous, le jeu avance d’un pas. `monotonic()`, dans le module `time`, lit une horloge en secondes. Ici, tu prévois un prochain rendez-vous, puis tu ajoutes toujours le même intervalle.
 
 ## Avancer à chaque rendez-vous
 
@@ -85,8 +85,8 @@ while True:
     sleep(0.01)
 ```
 
-`pas` fixe l'intervalle à 0,08 seconde. Le premier rendez-vous est à cette distance de la lecture initiale. `>=` accepte aussi une lecture un peu tardive. `prochain = prochain + pas` décale le rendez-vous **à partir de l'heure prévue**. Ainsi, un petit retard de dessin ne décale pas tout le programme.
+La variable `pas` fixe l’intervalle à 0,08 seconde. Le premier rendez-vous arrive un intervalle après la lecture initiale. Le signe `>=` accepte aussi une lecture un peu tardive. Avec `prochain = prochain + pas`, le rendez-vous se décale **à partir de l’heure prévue**. Ainsi, un petit retard de dessin ne décale pas tout le programme.
 
-À chaque rendez-vous, le blanc efface l'ancien carré, le déplacement ajoute cinq pixels et le bleu marque la nouvelle position. `sleep(0.01)` évite de lire l'horloge sans arrêt entre deux rendez-vous. Si le dessin prend régulièrement plus de temps que `pas`, choisis un intervalle plus long ou un dessin plus léger.
+À chaque rendez-vous, le blanc efface l’ancien carré. Le déplacement ajoute cinq pixels et le bleu marque la nouvelle position. Entre deux rendez-vous, l’appel `sleep(0.01)` évite de lire l’horloge sans arrêt. Si le dessin prend régulièrement plus de temps que `pas`, choisis un intervalle plus long. Un dessin plus léger convient aussi.
 
-Pour doubler la vitesse à la demande, change le nombre de pixels parcourus quand tu lis la flèche. Laisse l'horloge donner les mêmes rendez-vous.
+Pour doubler la vitesse à la demande, change le nombre de pixels parcourus. Fais ce changement quand tu lis la flèche. Laisse l’horloge donner les mêmes rendez-vous.

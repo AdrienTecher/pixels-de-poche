@@ -1,6 +1,6 @@
 ---
 title: "Une pluie de carrés"
-summary: "Fais tomber trois gouttes indépendantes qui réapparaissent en haut de l'écran."
+summary: "Fais tomber trois gouttes indépendantes qui réapparaissent en haut de l’écran."
 kind: interactif
 starter: |
   from kandinsky import *
@@ -39,7 +39,7 @@ solution: |
           fill_rect(xs[i], ys[i], 12, 12, bleu)
       sleep(0.06)
 defi: |
-  Fais tomber trois gouttes, chacune dans son couloir. Quand tu tiens la flèche du bas, elles descendent de **12 pixels par tour** au lieu de 4. Elles continuent de réapparaître en haut à des endroits tirés au sort.
+  Fais tomber trois gouttes, chacune dans son couloir. Quand tu tiens la flèche du bas, elles descendent de **12 pixels par tour**. Quand tu la relâches, elles descendent de 4. Elles continuent de réapparaître en haut à des endroits tirés au sort.
 golden:
   ms: 4600
   keys:
@@ -48,7 +48,7 @@ golden:
   seed: 7
 ---
 
-Tu vas faire pleuvoir trois gouttes. Elles tombent chacune dans leur couloir. Quand l'une sort en bas, elle revient en haut sans attendre les autres.
+Tu vas faire pleuvoir trois gouttes. Elles tombent chacune dans leur couloir. Quand l’une sort en bas, elle revient en haut sans attendre les autres.
 
 ## Ranger les positions dans des listes
 
@@ -62,9 +62,9 @@ for i in range(len(ys)):
     fill_rect(xs[i], ys[i], 12, 12, bleu)
 ```
 
-Les crochets de `[48, 152, 256]` forment une liste. Il y a trois valeurs dans `xs` et trois autres dans `ys`. Le numéro de la goutte, `i`, permet de retrouver son abscisse et son ordonnée dans ces deux listes. Le premier numéro est 0. `xs[0]` donne 48 et `ys[0]` donne 38.
+Les crochets de `[48, 152, 256]` forment une liste. Il y a trois valeurs dans `xs` et trois autres dans `ys`. Avec `i`, numéro de la goutte, tu retrouves son abscisse et son ordonnée dans les deux listes. Le premier numéro est 0. `xs[0]` donne 48 et `ys[0]` donne 38.
 
-`len(ys)` donne le nombre de valeurs. La boucle passe ainsi par les indices 0, 1 et 2, puis le dessin pose un carré de 12 pixels à chaque position. Si tu ajoutes une goutte, ajoute une valeur dans chaque liste.
+L’appel `len(ys)` donne le nombre de valeurs. La boucle passe ainsi par les indices 0, 1 et 2. À chaque position, le dessin pose un carré de 12 pixels. Si tu ajoutes une goutte, ajoute une valeur dans chaque liste.
 
 ## Faire revenir les gouttes
 
@@ -88,6 +88,6 @@ while True:
     sleep(0.06)
 ```
 
-À chaque tour, le blanc efface une goutte avant que `ys[i]` augmente de quatre. Sous `if ys[i] > 210:`, la goutte remonte à la ligne 24. `randint`, du module `random`, tire un entier entre ses deux arguments, bornes comprises. Pour la goutte 0, l'intervalle va de 30 à 84. Les deux autres couloirs sont décalés de 100 et 200 pixels. Ainsi, chaque goutte peut s'effacer sans effacer sa voisine.
+À chaque tour, le blanc efface une goutte avant que `ys[i]` augmente de quatre. Sous `if ys[i] > 210:`, la goutte remonte à la ligne 24. La fonction `randint` tire un entier entre ses deux arguments, bornes comprises. Elle vient du module `random`. Pour la goutte 0, l’intervalle va de 30 à 84. Les deux autres couloirs sont décalés de 100 et 200 pixels. Ainsi, chaque goutte peut s’effacer sans effacer sa voisine.
 
 La pause est en dehors de la boucle `for`. Les trois gouttes sont mises à jour avant la même pause. Pour les accélérer ensemble, choisis le pas une fois, juste avant le `for`. Reprends `keydown(KEY_DOWN)` pour décider du pas. Relâche la flèche pendant une chute et observe les trois gouttes ralentir ensemble. Chacune garde sa place dans son couloir.

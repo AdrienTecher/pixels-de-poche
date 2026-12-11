@@ -78,7 +78,7 @@ golden:
   seed: 8
 ---
 
-Tu vas faire traverser une zone grise à un carré bleu. La zone s'allumera en vert quand les deux formes auront des pixels en commun. Déplace d'abord le carré du code de départ pour repérer la zone.
+Tu vas faire traverser une zone grise à un carré bleu. La zone s’allumera en vert quand les deux formes auront des pixels en commun. Déplace d’abord le carré du code de départ pour repérer la zone.
 
 ## Comparer les bords
 
@@ -93,12 +93,12 @@ fill_rect(118, 105, 26, 26, color(0, 0, 255))
 draw_string(str(touche(118, 105, 26, 26, 136, 90, 48, 56)), 10, 20)
 ```
 
-`def touche(...)` définit une fonction. Les quatre premiers arguments sont le coin, la largeur et la hauteur du rectangle A. Les quatre suivants décrivent le rectangle B dans le même ordre. `return` renvoie le résultat du test, que `str` transforme ici en texte pour l'écran.
+La ligne `def touche(...)` définit une fonction. Les quatre premiers arguments sont le coin, la largeur et la hauteur du rectangle A. Les quatre suivants décrivent le rectangle B dans le même ordre. Le mot `return` renvoie le résultat du test. Ici, `str` le transforme en texte pour l’écran.
 
-À l'horizontale, `ax < bx + bl` vérifie que le bord gauche de A est avant le bord droit de B. `bx < ax + al` vérifie l'inverse en échangeant les rectangles. Les deux autres comparaisons font le même travail à la verticale. Avec `and`, les quatre tests doivent réussir. À `x = 110`, le carré s'arrête juste avant la zone. Ses derniers pixels sont à 135 et la zone commence à 136.
+À l’horizontale, `ax < bx + bl` vérifie que le bord gauche de A est avant le bord droit de B. Le test `bx < ax + al` vérifie l’inverse en échangeant les rectangles. Les deux autres comparaisons font le même travail à la verticale. Avec `and`, les quatre tests doivent réussir. À `x = 110`, le carré s’arrête juste avant la zone. Ses derniers pixels sont à 135 et la zone commence à 136.
 
 ## Réagir au contact
 
-Place la fonction au-dessus du code de départ. Après avoir effacé l'ancien carré, essaie `contact = touche(nx, 105, 26, 26, 136, 90, 48, 56)`. Utilise bien `nx`, la prochaine position. Dessine alors la zone en vert si `contact` est vrai, en gris sinon, et replace le carré par-dessus.
+Place la fonction au-dessus du code de départ. Après avoir effacé l’ancien carré, essaie `contact = touche(nx, 105, 26, 26, 136, 90, 48, 56)`. Utilise bien `nx`, la prochaine position. Dessine alors la zone en vert si `contact` est vrai. Dessine-la en gris sinon, puis replace le carré par-dessus.
 
-Pour compter les entrées, garde la valeur du tour précédent dans `dedans`. Au départ, elle vaut `False`. Compare `contact and not dedans` avant de remplacer `dedans` par `contact`. Ce test passe au premier tour dans la zone, puis attend une sortie avant de pouvoir réussir à nouveau. Laisse ton carré immobile au milieu du passage pour vérifier le compteur.
+Pour compter les entrées, garde la valeur du tour précédent dans `dedans`. Au départ, elle vaut `False`. Compare `contact and not dedans` avant de remplacer `dedans` par `contact`. Ce test passe au premier tour dans la zone. Ensuite, il attend une sortie avant de pouvoir réussir à nouveau. Laisse ton carré immobile au milieu du passage pour vérifier le compteur.

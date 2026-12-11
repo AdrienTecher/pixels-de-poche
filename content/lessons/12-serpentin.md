@@ -1,6 +1,6 @@
 ---
-title: "Projet : Serpentin"
-summary: "Guide un serpent de case en case et fais-le grandir sans heurter les bords ni son corps."
+title: "Projet : Serpentin"
+summary: "Guide un serpent de case en case. Fais-le grandir sans heurter les bords ni son corps."
 kind: projet
 starter: |
   from kandinsky import *
@@ -102,7 +102,7 @@ solution: |
       while not keydown(KEY_OK):
           sleep(0.05)
 defi: |
-  Fais alterner une graine **rouge** valant un point et une graine **dorée** valant trois points. Le serpent doit grandir d'une seule case quelle que soit la graine. Après deux graines, il doit avoir gagné quatre points et deux cases.
+  Fais alterner une graine **rouge** valant un point et une graine **dorée** valant trois points. Le serpent doit grandir d’une seule case, quelle que soit la graine. Après deux graines, il doit avoir gagné quatre points et deux cases.
 golden:
   ms: 3620
   keys:
@@ -125,13 +125,13 @@ golden:
   seed: 12
 ---
 
-Tu vas guider un serpent sur une grille de 16 colonnes et 10 lignes. Mange les graines pour grandir. Si la tête rencontre un bord ou une case occupée par son corps, la partie s'arrête.
+Tu vas guider un serpent sur une grille de 16 colonnes et 10 lignes. Mange les graines pour grandir. Si la tête rencontre un bord ou une case occupée par son corps, la partie s’arrête.
 
 ## 1. Dessine trois cases
 
-Lance le code de départ. Le corps est une liste de couples `(colonne, ligne)`, de la tête à la queue. Remplace `(4, 4)` par `(4, 5)` pour voir la tête descendre d'une ligne, puis remets-la à sa place.
+Lance le code de départ. Le corps est une liste de couples `(colonne, ligne)`, de la tête à la queue. Remplace `(4, 4)` par `(4, 5)` pour voir la tête descendre d’une ligne, puis remets-la à sa place.
 
-La fonction `case` reçoit un couple et une couleur. Elle multiplie les coordonnées par 16 pour les convertir en pixels, puis ajoute 32 et 40 pour laisser une marge. Les carrés de 15 pixels laissent un jour d'un pixel entre voisins.
+La fonction `case` reçoit un couple et une couleur. Elle multiplie les coordonnées par 16 pour les convertir en pixels. Elle ajoute ensuite 32 et 40 pour laisser une marge. Les carrés de 15 pixels laissent un jour d’un pixel entre voisins.
 
 ## 2. Ajoute les virages
 
@@ -158,11 +158,11 @@ while True:
     sleep(0.17)
 ```
 
-`dx` et `dy` donnent le déplacement en cases. Avec `(1, 0)`, le serpent avance d'une case à droite. En mouvement vertical, `dy` est différent de zéro et le serpent peut tourner à gauche ou à droite. Les deux tests suivants permettent le virage depuis une direction horizontale. Ainsi, une flèche opposée au déplacement ne fait pas demi-tour. Le dernier `return` garde la direction si aucun virage n'est accepté. L'affichage te permet de tester les flèches avant de faire bouger le corps.
+`dx` et `dy` donnent le déplacement en cases. Avec `(1, 0)`, le serpent avance d’une case à droite. En mouvement vertical, `dy` est différent de zéro. Le serpent peut alors tourner à gauche ou à droite. Les deux tests suivants permettent le virage depuis une direction horizontale. Ainsi, une flèche opposée au déplacement ne fait pas demi-tour. Le dernier `return` garde la direction si aucun virage n’est accepté. L’affichage te permet de tester les flèches avant de faire bouger le corps.
 
 ## 3. Fais avancer et grandir le corps
 
-Garde `case` et ajoute `direction` au-dessus du jeu. Retire le dessin de départ en bas de l'éditeur. Ajoute les couleurs, la recherche d'une graine et la partie ci-dessous. Tu peux aussi exécuter le bloc complet avec les fonctions des deux premières étapes.
+Garde `case` et ajoute `direction` au-dessus du jeu. Retire le dessin de départ en bas de l’éditeur. Ajoute les couleurs, la recherche d’une graine et la partie ci-dessous. Tu peux aussi exécuter le bloc complet avec les fonctions des deux premières étapes.
 
 ```python
 from kandinsky import *
@@ -241,10 +241,10 @@ while True:
         sleep(0.05)
 ```
 
-`graine_libre` part d'une case au hasard parmi 160. Elle passe à la suivante tant que la case appartient au corps. Le reste de la division par 16 donne la colonne. `// 16` donne le quotient entier, donc la ligne. `% 160` permet de revenir à la première case après la dernière.
+`graine_libre` part d’une case au hasard parmi 160. Elle passe à la suivante tant que la case appartient au corps. Le reste de la division par 16 donne la colonne. Avec `// 16`, on obtient le quotient entier, donc la ligne. L’opérateur `% 160` permet de revenir à la première case après la dernière.
 
-À chaque pas, ajoute la direction à la tête pour essayer une nouvelle case. Le premier test arrête la partie si elle est hors grille. `tete in corps` détecte une case occupée. Tu peux entrer sur la dernière case, `corps[-1]`, quand la queue avance au même tour. Si la tête ne mange pas, `corps.pop()` retire cette queue et renvoie sa case pour l'effacer. `insert(0, tete)` place la tête au début de la liste. Quand le serpent mange, la queue reste et le corps gagne une case.
+À chaque pas, ajoute la direction à la tête pour essayer une nouvelle case. Le premier test arrête la partie si la tête sort de la grille. Le test `tete in corps` détecte une case occupée. Tu peux entrer sur la dernière case, `corps[-1]`, quand la queue avance au même tour. Si la tête ne mange pas, `corps.pop()` retire cette queue. Il renvoie sa case pour l’effacer. La méthode `insert(0, tete)` place la tête au début de la liste. Quand le serpent mange, la queue reste et le corps gagne une case.
 
-À 160 cases, la grille est pleine et `partie()` renvoie le message de victoire. Sinon, le jeu dessine une graine libre. Quand `partie()` se termine, la boucle extérieure affiche le message reçu à côté de l'invite pour OK. La partie repart ensuite avec trois cases.
+À 160 cases, la grille est pleine et `partie()` renvoie le message de victoire. Sinon, le jeu dessine une graine libre. Quand `partie()` se termine, la boucle extérieure affiche le message reçu à côté de l’invite pour OK. La partie repart ensuite avec trois cases.
 
-Pour le défi, compte les graines dans une variable séparée du score. Utilise son reste par deux pour choisir à la fois la couleur affichée et les points de la prochaine prise.
+Pour le défi, compte les graines dans une variable séparée du score. Utilise son reste par deux. Il choisit à la fois la couleur affichée et les points de la prochaine prise.

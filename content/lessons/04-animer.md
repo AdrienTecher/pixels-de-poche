@@ -1,5 +1,5 @@
 ---
-title: "Un carré traverse l'écran"
+title: "Un carré traverse l’écran"
 summary: "Fais défiler un carré en effaçant son ancienne position à chaque déplacement."
 kind: interactif
 starter: |
@@ -28,7 +28,7 @@ solution: |
           fill_rect(x, 98, 24, 24, bleu)
       sleep(0.06)
 defi: |
-  Fais partir le carré de `x = 0`. Avance de 8 pixels à chaque tour et repars à gauche après `x = 296`. Fais-le s'immobiliser tant que tu gardes **OK** enfoncée.
+  Fais partir le carré de `x = 0`. Avance de 8 pixels à chaque tour et repars à gauche après `x = 296`. Fais-le s’immobiliser tant que tu gardes **OK** enfoncée.
 golden:
   ms: 3620
   keys:
@@ -37,7 +37,7 @@ golden:
   seed: 4
 ---
 
-Tu vas faire traverser l'écran à un carré bleu. Observe d'abord le code dans l'éditeur. Il dessine deux carrés à des instants différents. Le premier reste à l'écran, car rien ne vient le recouvrir.
+Tu vas faire traverser l’écran à un carré bleu. Observe d’abord le code dans l’éditeur. Il dessine deux carrés à des instants différents. Le premier reste à l’écran, car rien ne vient le recouvrir.
 
 ## Effacer puis dessiner
 
@@ -56,14 +56,14 @@ for tour in range(10):
     fill_rect(x, 98, 24, 24, bleu)
 ```
 
-Le module `time` donne accès à `sleep`. L'argument `0.08` est une durée en secondes. La pause laisse le temps de voir le carré avant le déplacement.
+Le module `time` donne accès à `sleep`. L’argument `0.08` est une durée en secondes. La pause laisse le temps de voir le carré avant le déplacement.
 
-La boucle refait dix fois les mêmes gestes. Le premier `fill_rect` dans la boucle remet du blanc à l'ancienne position `(x, 98)`. Ensuite, `x = x + 8` ajoute huit pixels à la coordonnée horizontale et range le résultat dans `x`. Le dernier dessin utilise ce nouveau `x`. Sa hauteur et sa taille restent fixes.
+La boucle refait dix fois les mêmes gestes. Le premier `fill_rect` dans la boucle remet du blanc à l’ancienne position `(x, 98)`. Ensuite, `x = x + 8` ajoute huit pixels à la coordonnée horizontale et range le résultat dans `x`. Le dernier dessin utilise ce nouveau `x`. Son `y` et sa taille ne changent pas.
 
-Si tu inverses le déplacement et l'effacement, le blanc arrive au mauvais endroit. Essaie une fois pour voir la trace des anciennes positions, puis rétablis l'ordre.
+Si tu inverses le déplacement et l’effacement, le blanc arrive au mauvais endroit. Essaie une fois pour voir la trace des anciennes positions, puis rétablis l’ordre.
 
 ## Traverser plusieurs fois
 
-Remplace la boucle `for` par `while True:` pour continuer jusqu'à ce que tu arrêtes le programme. Après le calcul de `x`, teste `if x > 296:`. Avec un carré de 24 pixels, 296 est la dernière position où le carré tient entièrement à l'écran. Dans ce test, remets `x` à zéro. Dessine ensuite le carré, que le test ait été vrai ou faux.
+Remplace la boucle `for` par `while True:` pour continuer jusqu’à ce que tu arrêtes le programme. Après le calcul de `x`, teste `if x > 296:`. Pour un carré de 24 pixels, 296 est la dernière position entièrement visible à l’écran. Dans ce test, remets `x` à zéro. Dessine ensuite le carré, que le test ait été vrai ou faux.
 
-Pour ajouter une pause, importe `ion` avec `from ion import *`. Place l'effacement, le déplacement et le dessin sous `if not keydown(KEY_OK):` dans la boucle. Cette ligne autorise ces trois gestes quand OK est relâchée. Laisse `sleep` tourner même pendant la pause. La prochaine leçon te fera essayer ce test avec plusieurs touches.
+Pour immobiliser le carré, importe `ion` avec `from ion import *`. Place l’effacement, le déplacement et le dessin sous `if not keydown(KEY_OK):` dans la boucle. Ces trois gestes ne se font que si la touche OK est relâchée. Garde `sleep` dans la boucle, même quand le carré est immobile.
