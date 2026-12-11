@@ -43,9 +43,16 @@ solution: |
           return 0, 1
       return dx, dy
 
-  def graine_libre(corps, prises):
-      if prises == 1 and (7, 2) not in corps:
-          return (7, 2)
+  def attends_direction(dx, dy):
+      suivante = (dx, dy)
+      for lecture in range(17):
+          virage = direction(dx, dy)
+          if virage != (dx, dy):
+              suivante = virage
+          sleep(0.01)
+      return suivante
+
+  def graine_libre(corps):
       debut = randint(0, 159)
       for pas in range(160):
           n = (debut + pas) % 160
@@ -64,8 +71,7 @@ solution: |
           case(position, vert)
       case(graine, rouge)
       while True:
-          sleep(0.17)
-          dx, dy = direction(dx, dy)
+          dx, dy = attends_direction(dx, dy)
           x, y = corps[0]
           tete = (x + dx, y + dy)
           if not (0 <= tete[0] < 16 and 0 <= tete[1] < 10):
@@ -86,7 +92,7 @@ solution: |
               draw_string("Score : " + str(score), 32, 8)
               if len(corps) == 160:
                   return "Grille remplie"
-              graine = graine_libre(corps, prises)
+              graine = graine_libre(corps)
               couleur = rouge
               if prises % 2 == 1:
                   couleur = dore
@@ -104,25 +110,13 @@ solution: |
 defi: |
   Fais alterner une graine **rouge** valant un point et une graine **dorée** valant trois points. Le serpent doit grandir d’une seule case, quelle que soit la graine. Après deux graines, il doit avoir gagné quatre points et deux cases.
 golden:
-  ms: 3620
+  ms: 1200
   keys:
     - {at: 635, key: KEY_UP, down: true}
-    - {at: 930, key: KEY_UP, down: false}
+    - {at: 655, key: KEY_UP, down: false}
     - {at: 960, key: KEY_LEFT, down: true}
-    - {at: 1220, key: KEY_LEFT, down: false}
-    - {at: 1260, key: KEY_DOWN, down: true}
-    - {at: 1410, key: KEY_DOWN, down: false}
-    - {at: 1450, key: KEY_RIGHT, down: true}
-    - {at: 1570, key: KEY_RIGHT, down: false}
-    - {at: 1610, key: KEY_UP, down: true}
-    - {at: 1800, key: KEY_UP, down: false}
-    - {at: 2060, key: KEY_OK, down: true}
-    - {at: 2190, key: KEY_OK, down: false}
-    - {at: 2660, key: KEY_UP, down: true}
-    - {at: 2885, key: KEY_UP, down: false}
-    - {at: 3130, key: KEY_RIGHT, down: true}
-    - {at: 3310, key: KEY_RIGHT, down: false}
-  seed: 12
+    - {at: 980, key: KEY_LEFT, down: false}
+  seed: 162
 ---
 
 Tu vas guider un serpent sur une grille de 16 colonnes et 10 lignes. Mange les graines pour grandir. Si la tête rencontre un bord ou une case occupée par son corps, la partie s’arrête.
@@ -134,6 +128,9 @@ Lance le code de départ. Le corps est une liste de couples `(colonne, ligne)`, 
 La fonction `case` reçoit un couple et une couleur. Elle multiplie les coordonnées par 16 pour les convertir en pixels. Elle ajoute ensuite 32 et 40 pour laisser une marge. Les carrés de 15 pixels laissent un jour d’un pixel entre voisins.
 
 ## 2. Ajoute les virages
+
+Ajoute `from ion import *` et `from time import *` sous l’import de `kandinsky`.
+Insère `direction` et `attends_direction` après `case` et garde tes couleurs. Après ton dessin, initialise `dx` et `dy`, puis ajoute la boucle de test.
 
 ```python
 from kandinsky import *
@@ -151,18 +148,30 @@ def direction(dx, dy):
         return 0, 1
     return dx, dy
 
+def attends_direction(dx, dy):
+    suivante = (dx, dy)
+    for lecture in range(17):
+        virage = direction(dx, dy)
+        if virage != (dx, dy):
+            suivante = virage
+        sleep(0.01)
+    return suivante
+
 dx, dy = 1, 0
 while True:
-    dx, dy = direction(dx, dy)
+    dx, dy = attends_direction(dx, dy)
     draw_string(str(dx) + ", " + str(dy) + "  ", 32, 8)
-    sleep(0.17)
 ```
 
 `dx` et `dy` donnent le déplacement en cases. Avec `(1, 0)`, le serpent avance d’une case à droite. En mouvement vertical, `dy` est différent de zéro. Le serpent peut alors tourner à gauche ou à droite. Les deux tests suivants permettent le virage depuis une direction horizontale. Ainsi, une flèche opposée au déplacement ne fait pas demi-tour. Le dernier `return` garde la direction si aucun virage n’est accepté. L’affichage te permet de tester les flèches avant de faire bouger le corps.
 
+Comme dans la leçon 10, une pause de 10 millisecondes sépare deux lectures. Le dernier virage autorisé reste en mémoire jusqu’au déplacement, même si tu relâches la flèche.
+
 ## 3. Fais avancer et grandir le corps
 
-Garde `case` et ajoute `direction` au-dessus du jeu. Retire le dessin de départ en bas de l’éditeur. Ajoute les couleurs, la recherche d’une graine et la partie ci-dessous. Tu peux aussi exécuter le bloc complet avec les fonctions des deux premières étapes.
+Garde les trois fonctions et ajoute `from random import *` aux imports. Ajoute `blanc` et `fond` à côté de `vert` et `rouge`.
+Retire le dessin de départ et la boucle de test. Ajoute `graine_libre`, `partie` et la boucle qui lance les parties.
+Tu peux aussi exécuter le bloc complet.
 
 ```python
 from kandinsky import *
@@ -190,6 +199,15 @@ def direction(dx, dy):
         return 0, 1
     return dx, dy
 
+def attends_direction(dx, dy):
+    suivante = (dx, dy)
+    for lecture in range(17):
+        virage = direction(dx, dy)
+        if virage != (dx, dy):
+            suivante = virage
+        sleep(0.01)
+    return suivante
+
 def graine_libre(corps):
     debut = randint(0, 159)
     for pas in range(160):
@@ -209,8 +227,7 @@ def partie():
         case(position, vert)
     case(graine, rouge)
     while True:
-        sleep(0.17)
-        dx, dy = direction(dx, dy)
+        dx, dy = attends_direction(dx, dy)
         x, y = corps[0]
         tete = (x + dx, y + dy)
         if not (0 <= tete[0] < 16 and 0 <= tete[1] < 10):
@@ -247,4 +264,4 @@ while True:
 
 À 160 cases, la grille est pleine et `partie()` renvoie le message de victoire. Sinon, le jeu dessine une graine libre. Quand `partie()` se termine, la boucle extérieure affiche le message reçu à côté de l’invite pour OK. La partie repart ensuite avec trois cases.
 
-Pour le défi, compte les graines dans une variable séparée du score. Utilise son reste par deux. Il choisit à la fois la couleur affichée et les points de la prochaine prise.
+Pour le défi, ajoute `dore = color(225, 160, 0)` aux couleurs. Compte les graines dans une variable séparée du score. Utilise son reste par deux. Il choisit à la fois la couleur affichée et les points de la prochaine prise.

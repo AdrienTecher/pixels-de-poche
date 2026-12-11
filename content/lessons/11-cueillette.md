@@ -80,9 +80,8 @@ solution: |
                   serie = 0
               tableau(score, vies)
               tour = tour + 1
-              x, y = 194, 32
-              if tour > 1:
-                  x = randint(0, 306)
+              x = randint(max(0, panier - 126), min(306, panier + 126))
+              y = 32
               pourri = tour % 3 == 1
           couleur = orange
           if pourri:
@@ -172,9 +171,8 @@ while True:
             elif attrape or not pourri:
                 vies = vies - 1
             tour = tour + 1
-            x, y = 194, 32
-            if tour > 1:
-                x = randint(0, 306)
+            x = randint(max(0, panier - 126), min(306, panier + 126))
+            y = 32
             pourri = tour % 3 == 1
             draw_string("Score : " + str(score), 10, 4)
             draw_string("Vies : " + str(vies), 190, 4)
@@ -192,7 +190,7 @@ while True:
 
 À chaque tour de la boucle, efface le fruit et calcule le déplacement du panier. Descends ensuite le fruit de 8 pixels. Quand tu l’attrapes ou qu’il dépasse 208, décide du résultat avant de préparer le suivant. Une prise mûre donne un point. Dans l’autre branche, `attrape` désigne une prise pourrie et `not pourri` désigne un fruit mûr manqué. Si rien de cela n’arrive, le fruit brun est tombé sans dommage.
 
-`tour` compte les fruits déjà tombés ou attrapés. Le premier fruit part du milieu et le deuxième un peu à droite. Ensuite, `randint(0, 306)` choisit une place où les 14 pixels du fruit restent à l’écran. Le reste `tour % 3` rend bruns les fruits 1, 4, 7 et les suivants de la même série. On compte à partir de zéro.
+`tour` compte les fruits déjà tombés ou attrapés. Le premier fruit part du milieu. Le suivant prend 18 tours pour atteindre la ligne 176, où la prise devient possible. En 18 tours, le panier peut parcourir 126 pixels. La fonction `randint` tire la place du fruit à 126 pixels au plus du panier. Les bornes 0 et 306 gardent les 14 pixels du fruit à l’écran. Le reste `tour % 3` rend bruns les fruits 1, 4, 7 et les suivants de la même série. On compte à partir de zéro.
 
 Dès que le fruit touche le panier, remonte le fruit avant de le redessiner. Leurs couleurs restent ainsi séparées. Les compteurs sont en haut. Redessine-les après chaque fruit, au moment où les points ou les vies peuvent changer. Les attentes à la fin relancent la boucle extérieure après une nouvelle pression sur OK.
 

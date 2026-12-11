@@ -137,6 +137,8 @@ La méthode `append((x, y))` ajoute le coin de la brique à la fin de la liste `
 
 ## 2. Repère la brique touchée
 
+Ajoute `impact` après `mur` dans l’éditeur. Exécute le bloc seul pour vérifier le numéro de la brique touchée.
+
 ```python
 from kandinsky import *
 
@@ -158,7 +160,9 @@ draw_string(str(impact([(18, 54)], 44, 64)), 10, 4)
 
 ## 3. Fais rebondir la balle
 
-Garde `mur` et ajoute `impact`. Le code de départ fixe la taille des objets. La balle fait 10 pixels de côté. La raquette a son haut à 198 et reste dans l’intervalle de 0 à 264. Enlève le dessin de départ en bas de l’éditeur. Ajoute la manche et les appels de cette étape. Tu peux aussi essayer le bloc complet.
+Garde `mur` et `impact`. Ajoute `from ion import *` et `from time import *` aux imports. Ajoute `blanc` à côté de `bleu` et `orange`.
+La balle fait 10 pixels de côté. La raquette a son haut à 198 et reste dans l’intervalle de 0 à 264.
+Enlève le dessin de départ en bas de l’éditeur. Ajoute `retire`, `manche` et la boucle qui lance les manches. Tu peux aussi essayer le bloc complet.
 
 ```python
 from kandinsky import *
