@@ -14,56 +14,108 @@ exports the contract plus `createRuntime(): Result<Runtime, RuntimeUnavailable>`
 
 ### Execution model
 
-- MicroPython 1.29 WebAssembly (`@micropython/micropython-webassembly-pyscript`, pinned), loaded with
-  `loadMicroPython({ url, stdout, stderr, heapsize: 1 MiB, linebuffer: true })`. The wasm URL comes
-  from a Vite `?url` import so it is fingerprinted and served under the base path.
-- Every `run()` starts a **fresh Web Worker** (module worker). The main thread compiles the wasm once
-  (`WebAssembly.compileStreaming`) and hands the compiled module to each worker, so a restart is fast.
-  `stop()` = `worker.terminate()` + exit event "stopped". An infinite loop can never freeze the page.
-- Shared memory (requires `crossOriginIsolated`; otherwise `createRuntime` returns `not-isolated`):
-  - framebuffer: `SharedArrayBuffer` of 320×222×4 bytes RGBA, written by the worker, read by the
-    main thread through `readFrame()` (the UI blits it on `requestAnimationFrame`, skipping
-    unchanged generations). Tearing is acceptable: the device tears too;
-  - control `Int32Array`: slot 0 = frame generation (Atomics.add on every draw call);
-  - keys `Int32Array(KEY_SLOTS)`: 1 = down, written by `setKey`, read by `ion.keydown`.
-- `time.sleep(s)` blocks the worker with `Atomics.wait` on a private slot with a timeout, never a
-  busy loop. `time.monotonic()` = seconds since the run started, float.
-- Shims are plain Python files in `src/runtime/shims/` (`kandinsky.py`, `ion.py`, `time.py`)
-  written to the MicroPython FS before user code; they call a JS module registered as `_pdp` with
-  `registerJsModule`. `time` is installed with `sys.modules['time'] = <shim>` (verified on 1.29:
-  built-in `time` cannot be shadowed by a file).
-- `random` and `math` are MicroPython's built-ins. `random` is seeded from `Date.now()` in the
-  browser and from the lesson's `golden.seed` in golden runs.
-- Errors: a `PythonError` traceback is parsed into `PyErrorInfo` (type, message, 1-based line in the
-  pupil's code). Lines are reported against the pupil's code as typed: if any prelude is prepended,
-  subtract it.
-- `check`: after the pupil's code ends normally, the check source runs in the same globals.
-  AssertionError → `{kind:"check", passed:false, message}`; no exception → `passed:true` with message
-  "". Any other exception in the check is a check failure with its message.
-- Event order for one run: `output*`, then either `error` or `check?`, then exactly one `exit`.
+Each run starts a fresh module worker with the pinned MicroPython 1.29 pyscript package.
+Vite fingerprints the wasm URL. The package's public `loadMicroPython` accepts a URL and creates
+its own Emscripten module. It has no argument for a compiled `WebAssembly.Module`. Each worker
+therefore loads and instantiates through that URL. A worker script or wasm load/compile failure
+emits `LoadError` with `line: null`.
 
-### Engine core vs. browser wiring
+The host requires cross-origin isolation and shares three kinds of data with its worker.
 
-- `engine.ts` — environment-agnostic: takes a framebuffer `Uint8ClampedArray`, a keys `Int32Array`,
-  a `Clock { now(): number; sleep(ms: number): void }`, the shim sources and an output sink; runs
-  code and check, returns a `Result`. Used by the worker **and** by `scripts/golden.ts` in Node.
-- `worker.ts`, `host.ts` — browser wiring (Worker, SAB, Atomics, Vite imports).
+- The screen starts white. The interpreter stores 320 × 222 RGB565 pixels and publishes
+  their expanded RGBA values into shared memory. Control slot 0 counts draw operations.
+  The UI reads changed generations on animation frames.
+- The key array holds the current state of each key. A BACK press also sets a per-run latch in
+  control slot 1 and wakes a sleeping worker. The latch survives a quick press and release.
+  The VM checks for interruption even inside Python-only loops. An uncaught `KeyboardInterrupt`
+  reports the pupil's current line and ends the run. `keydown(KEY_BACK)` always returns false.
+- The worker writes output bytes directly into a 16 KiB shared buffer. At capacity it blocks in
+  `Atomics.wait` until the host acknowledges bytes. VM callbacks and shim calls request delivery
+  about every 30 ms, including for unterminated lines. Sleep and completion request immediate
+  delivery. The host drains published bytes before reporting an error, a normal exit or a Stop.
+  It decodes UTF-8 across chunks. The console renders on animation frames and retains up to 400
+  lines, with a 65,536 UTF-16 code-unit limit for long lines.
 
-### Python API (NumWorks fidelity)
+Stop terminates the worker and emits one `exit` with reason `stopped`. For a completed run,
+output precedes the optional `check` or `error` event and the single `exit` event. A traceback
+reports the 1-based line in the original pupil source.
 
-| call | behaviour |
+### Engine and Python environment
+
+`engine.ts` serves both the browser worker and the Node golden runner. Callers supply the clock,
+keys, framebuffer, shim sources and output sink. The worker blocks in `Atomics.wait` during
+sleep. The golden clock advances instantly. Browser runs seed `random` from the current time.
+Golden runs use the lesson seed. Each run also derives an uptime between 100 and 10,000 seconds
+from its seed and adds elapsed time to it for `time.monotonic()`.
+
+The engine installs the Python shims and replaces the built-in `time` entry in `sys.modules`
+before restricting pupil imports. The page supports `math`, `cmath`, `random`, `kandinsky`,
+`ion` and `time`. Imports of `turtle`, `matplotlib.pyplot`, `numpy` and `ulab` raise
+`ImportError` explaining that the module is unavailable on this page. Other unsupported
+imports also raise `ImportError`, including dynamic imports and modules already loaded by
+the shims. Calling `input()` raises `RuntimeError` with a message about console input.
+
+The source scan reports an f-string as a `SyntaxError` on its first line. Assignment expressions
+(`:=`) work in pupil programs. The lesson linter excludes them as a teaching rule. In the supplied
+Epsilon sources, `epsilon/python/src/py/mpconfig.h:881` defines `MICROPY_PY_FSTRINGS` as 0 and
+line 886 defines `MICROPY_PY_ASSIGN_EXPR` as 1. The port's `mpconfigport.h` inherits both.
+
+After pupil code finishes, the engine binds `get_pixel` for the check and executes it in the same
+globals. A successful check returns an empty message. An `AssertionError` supplies its message.
+Any other exception fails the check with an empty UI message. The engine retains the raw check
+traceback for the golden report.
+
+### Memory
+
+The interpreter starts with a 1 MiB Python heap inside Wasm linear memory. In the pinned build,
+a loop that repeatedly replaces a 320-element list retains roughly 1,328 bytes per iteration.
+In-run collection from Python and from a JavaScript callback, a lower GC threshold, and the async
+execution entry point all left allocations growing in the local probes.
+
+A run refuses Wasm growth that could exceed 64 MiB, including the allocator's 20% growth
+allowance. It reports `MemoryError` with the message `Program memory limit reached`. The
+loader constructs its own Wasm imports. During instantiation the engine wraps the interpreter's
+`emscripten_resize_heap` import and restores the native instantiation functions before pupil
+code runs. The limit applies before a large allocation can touch new pages.
+
+Run `pnpm golden --memory` to print the peak Wasm linear-memory bytes from the Node engine. The run used each
+solution's golden seed and key schedule once, then kept the final key state. Linear memory only
+grows, so its final size is its peak. The ceiling is nearly four times the largest measured peak.
+
+| Lesson solutions | Virtual play observed | Peak bytes for each solution |
+|---|---|---:|
+| 00 Bienvenue, 01 Rectangles, 02 Texte, 03 Boucles | Finished drawing at 0 ms | 16,973,824 |
+| 04 Animer, 05 Touches, 06 Déplacer, 07 Chute, 08 Collisions | 600,000 ms each | 16,973,824 |
+| 09 Score, 10 Cadence, 11 Cueillette, 12 Serpentin, 13 Rebonds | 600,000 ms each | 16,973,824 |
+
+### Python API
+
+Kandinsky, ion and time functions accept positional arguments only. Integer coordinates and
+rectangle dimensions outside the signed small-int range (−2³⁰ through 2³⁰−1) raise
+`OverflowError` before crossing the JavaScript bridge.
+
+| Call | Behaviour |
 |---|---|
-| `kandinsky.color(r, g, b)` | returns the tuple `(r, g, b)` clamped to 0–255 |
-| colour arguments | accept `(r,g,b)` tuple or list, `color(...)`, `"#rrggbb"`, names `"red" "green" "blue" "black" "white" "yellow" "pink" "orange" "purple" "brown" "gray"/"grey"`; anything else → `TypeError` |
-| `set_pixel(x, y, c)` | ints; off-screen is a silent no-op |
-| `get_pixel(x, y)` | `(r, g, b)` **RGB565-quantized**: r = (r>>3)<<3, g = (g>>2)<<2, b = (b>>3)<<3, so white reads `(248, 252, 248)`; off-screen → `(0, 0, 0)` |
-| `fill_rect(x, y, w, h, c)` | clipped to the screen; negative w or h draw towards the left/top |
-| `draw_string(text, x, y, color=black, background=white)` | 10×18 px cells from the committed glyph atlas, foreground/background alpha-blended; characters missing from the atlas draw as `?`; no wrapping |
-| `ion.keydown(k)` | `True` while key `k` is held; all `KEY_*` constants with the values in `contract.ts` |
-| `time.sleep(s)`, `time.monotonic()` | as above |
+| `color(r, g, b)`, `color(c)` | Returns the RGB tuple read back from RGB565. The one-argument form accepts an RGB tuple/list, a named colour, a six-digit `#rrggbb` string or a grey-level string in [0, 1]. |
+| RGB channels | Accept integers and floats. Epsilon passes each channel through a `uint8_t` parameter without clamping. The page truncates finite values toward zero and retains the low eight bits. C++ leaves out-of-range floating-point conversion target-dependent. |
+| Colour errors | Bad colour strings and grey levels outside [0, 1] raise `ValueError`. Bad argument counts, component types and tuple/list lengths raise `TypeError`. |
+| `set_pixel(x, y, c)`, `get_pixel(x, y)` | Offscreen writes do nothing and offscreen reads return black. Readout replicates the high bits: `(v5 << 3) \| (v5 >> 2)` for red and blue, `(v6 << 2) \| (v6 >> 4)` for green. White reads (255, 255, 255) and sand (255, 220, 100) reads (255, 223, 99). |
+| `fill_rect(x, y, w, h, c)` | Clips to the screen. Negative extents draw left or up. |
+| `draw_string(text, x, y[, ink[, paper]])` | Draws 10 × 18 px cells, defaulting to black on white. A line feed advances one cell height and returns to the display origin at x = 0. A carriage return is ignored. A tab advances four cells. Text clips at the right edge, and missing glyphs draw as `?`. |
+| `ion.keydown(k)` | Reads the shared key state using the constants in the frozen contract. BACK interrupts execution. |
+| `time.sleep(s)` | Negative and NaN durations return immediately. Positive durations truncate to milliseconds and cap at 2,147,483,647 ms, including positive infinity. BACK and Stop can interrupt the wait. |
 
-Every pixel write is quantized to RGB565 at write time, so what the canvas shows is what
-`get_pixel` returns. The screen starts white at each run.
+Named colours use Epsilon's `Color::Parse` palette before RGB565 conversion.
+
+| Names | RGB24 | Names | RGB24 |
+|---|---:|---|---:|
+| red, r | FF0000 | blue, b | 0000FF |
+| green, g | 50C102 | yellow, y | FFFF00 |
+| black, k | 000000 | white, w | FFFFFF |
+| gray, grey | A7A7A7 | brown | 8D7350 |
+| pink | FF99AA | orange | FE871F |
+| purple | 6E2D79 | cyan | 00FFFF |
+| magenta | FF0588 | | |
 
 ### Glyph atlas
 
@@ -81,8 +133,10 @@ deterministic across browsers and in Node.
    `golden.keys`, and `golden.seed`; when virtual time reaches `golden.ms` (or 2 000 000 shim calls,
    whichever first) the run is cut, which is normal for game loops;
 3. runs the **check** (if any) against the solution's final state and requires it to pass;
-4. hashes the framebuffer (sha256) and compares with `content/golden.json`; `--update` rewrites.
-Exit code ≠ 0 on any failure, with the lesson id and reason printed.
+4. hashes the framebuffer (SHA-256) and compares it with `content/golden.json`.
+An assertion failure prints the lesson id, check line, assertion and message. With `--update`,
+the runner writes the complete set of computed frames even if an assertion fails. It exits
+nonzero on any failure. A load, execution or unexpected check error prevents an update.
 
 ## 2. Site (`src/ui/`, `index.html`)
 
