@@ -1,6 +1,7 @@
 import wasmUrl from "@micropython/micropython-webassembly-pyscript/micropython.wasm?url";
 import { type RunEvent, type RunOptions } from "./contract.ts";
 import { runEngine } from "./engine.ts";
+import { outputWriter } from "./output.ts";
 import kandinsky from "./shims/kandinsky.py?raw";
 import ion from "./shims/ion.py?raw";
 import time from "./shims/time.py?raw";
@@ -11,31 +12,18 @@ export interface WorkerRun {
   pixels: SharedArrayBuffer;
   control: SharedArrayBuffer;
   keys: SharedArrayBuffer;
+  output: SharedArrayBuffer;
 }
 
 export type WorkerEvent =
-  | Extract<RunEvent, { kind: "output" }>
+  | { kind: "output" }
   | { kind: "finish"; outcome?: Extract<RunEvent, { kind: "error" | "check" }> };
 
 const worker = self as DedicatedWorkerGlobalScope;
 
 worker.addEventListener("message", async ({ data }: MessageEvent<WorkerRun>) => {
   const control = new Int32Array(data.control);
-  const waitSlot = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
-  let buffered = "";
-  let lastFlush = -Infinity;
-
-  function send(event: WorkerEvent): void {
-    worker.postMessage(event);
-  }
-
-  function flush(): void {
-    if (!buffered) return;
-    send({ kind: "output", text: buffered });
-    buffered = "";
-    lastFlush = performance.now();
-  }
-
+  const send = (event: WorkerEvent) => worker.postMessage(event);
   const result = await runEngine({
     code: data.code,
     check: data.options.check,
@@ -46,21 +34,11 @@ worker.addEventListener("message", async ({ data }: MessageEvent<WorkerRun>) => 
     seed: Date.now(),
     clock: {
       now: () => performance.now(),
-      sleep: (ms) => {
-        flush();
-        Atomics.wait(waitSlot, 0, 0, ms);
-      },
+      sleep: (ms) => { Atomics.wait(control, 1, 0, ms); },
     },
+    backPressed: () => Atomics.exchange(control, 1, 0) === 1,
     onDraw: () => Atomics.add(control, 0, 1),
-    output: (text) => {
-      buffered += text;
-      if (buffered.length >= 16_384 || performance.now() - lastFlush >= 16) flush();
-    },
+    output: outputWriter(data.output, () => send({ kind: "output" })),
   });
-
-  flush();
-  send({
-    kind: "finish",
-    outcome: result.ok ? result.value.check : { kind: "error", error: result.error },
-  });
+  send({ kind: "finish", outcome: result.ok ? result.value.check : { kind: "error", error: result.error } });
 }, { once: true });

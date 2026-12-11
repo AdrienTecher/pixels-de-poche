@@ -1,20 +1,22 @@
 import {
-  KEY_SLOTS,
+  KEYS, KEY_SLOTS,
   type KeyCode,
   type RunEvent,
   type RunOptions,
   type Runtime,
 } from "./contract.ts";
-import { runtimeError } from "./errors.ts";
+import { loadError, runtimeError } from "./errors.ts";
 import { clearFrame, FRAME_BYTES } from "./framebuffer.ts";
+import { outputBuffer, outputReader } from "./output.ts";
 import type { WorkerEvent, WorkerRun } from "./worker.ts";
 
 function newFrame(generation: number) {
   const pixels = new Uint8ClampedArray(new SharedArrayBuffer(FRAME_BYTES));
-  const control = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
+  const control = new Int32Array(new SharedArrayBuffer(2 * Int32Array.BYTES_PER_ELEMENT));
   clearFrame(pixels);
   Atomics.store(control, 0, generation);
-  return { pixels, control };
+  const output = outputBuffer();
+  return { pixels, control, output, drain: outputReader(output) };
 }
 
 export function createHost(): Runtime {
@@ -58,7 +60,10 @@ export function createHost(): Runtime {
     const current = worker;
     worker = undefined;
     current.terminate();
-    emit({ kind: "exit", reason: "stopped" });
+    const text = frame.drain(true);
+    const exit = { kind: "exit", reason: "stopped" } as const;
+    if (text) emit({ kind: "output", text }, exit);
+    else emit(exit);
   }
 
   return {
@@ -73,7 +78,7 @@ export function createHost(): Runtime {
       try {
         current = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
       } catch (error) {
-        emit({ kind: "error", error: runtimeError(error) }, { kind: "exit", reason: "error" });
+        emit({ kind: "error", error: loadError(error) }, { kind: "exit", reason: "error" });
         return;
       }
       worker = current;
@@ -83,18 +88,23 @@ export function createHost(): Runtime {
         worker = undefined;
         current.terminate();
         const exit = { kind: "exit", reason: outcome?.kind === "error" ? "error" : "done" } as const;
-        if (outcome) emit(outcome, exit);
-        else emit(exit);
+        const events: RunEvent[] = [];
+        const text = frame.drain(true);
+        if (text) events.push({ kind: "output", text });
+        if (outcome) events.push(outcome);
+        emit(...events, exit);
       }
 
       current.onmessage = ({ data }: MessageEvent<WorkerEvent>) => {
         if (worker !== current) return;
-        if (data.kind === "output") emit(data);
-        else finish(data.outcome);
+        if (data.kind === "output") {
+          const text = frame.drain();
+          if (text) emit({ kind: "output", text });
+        } else finish(data.outcome);
       };
       current.onerror = (event) => {
         event.preventDefault();
-        finish({ kind: "error", error: runtimeError(event.message) });
+        finish({ kind: "error", error: loadError(event.message) });
       };
       current.onmessageerror = () => {
         finish({ kind: "error", error: runtimeError("Could not read the runtime worker message") });
@@ -102,7 +112,7 @@ export function createHost(): Runtime {
 
       try {
         current.postMessage({
-          code, options, pixels: frame.pixels.buffer, control: frame.control.buffer, keys: keys.buffer,
+          code, options, output: frame.output, pixels: frame.pixels.buffer, control: frame.control.buffer, keys: keys.buffer,
         } satisfies WorkerRun);
       } catch (error) {
         finish({ kind: "error", error: runtimeError(error) });
@@ -113,7 +123,11 @@ export function createHost(): Runtime {
       stopCurrent();
     },
     setKey(key: KeyCode, down: boolean): void {
-      Atomics.store(keys, key, down ? 1 : 0);
+      const previous = Atomics.exchange(keys, key, down ? 1 : 0);
+      if (worker && key === KEYS.KEY_BACK && down && previous === 0) {
+        Atomics.store(frame.control, 1, 1);
+        Atomics.notify(frame.control, 1);
+      }
     },
     releaseAllKeys(): void {
       for (let key = 0; key < keys.length; key++) Atomics.store(keys, key, 0);
