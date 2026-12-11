@@ -14,5 +14,7 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
     { name: "phone", use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
+    // WebKit stands in for Safari and iPad; it needs system libraries the dev box lacks, so CI only.
+    ...(process.env.CI ? [{ name: "webkit", use: { browserName: "webkit" as const } }] : []),
   ],
 });
