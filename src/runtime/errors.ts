@@ -28,3 +28,7 @@ export function runtimeError(error: unknown): PyErrorInfo {
   if (error instanceof Error && error.name === "PythonError") return parsePythonError(message);
   return { type: "RuntimeError", message, line: null, traceback: message };
 }
+
+export function loadError(error: unknown): PyErrorInfo {
+  return { ...runtimeError(error), type: "LoadError", line: null };
+}

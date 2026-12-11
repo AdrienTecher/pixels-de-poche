@@ -35,7 +35,19 @@ function virtualInputs(steps: GoldenSpec["keys"]) {
   return { clock, keys };
 }
 
-async function hashSolution(lesson: Lesson, framesDir?: string): Promise<Result<string, string>> {
+interface GoldenFrame {
+  hash: string;
+  assertion?: string;
+}
+
+interface MemorySample {
+  virtualMs: number;
+  peakBytes: number;
+}
+
+type LessonResult = Result<GoldenFrame | MemorySample, string>;
+
+async function runLesson({ lesson, framesDir, measureMemory }: GoldenJob): Promise<LessonResult> {
   const shims = {
     kandinsky: readFileSync(new URL("../src/runtime/shims/kandinsky.py", import.meta.url), "utf8"),
     ion: readFileSync(new URL("../src/runtime/shims/ion.py", import.meta.url), "utf8"),
@@ -47,6 +59,20 @@ async function hashSolution(lesson: Lesson, framesDir?: string): Promise<Result<
     budget: { ms: lesson.golden.ms, calls: callBudget },
     output: () => {},
   };
+  if (measureMemory) {
+    const inputs = virtualInputs(lesson.golden.keys);
+    let peakBytes = 0;
+    const run = await runEngine({
+      ...common, ...inputs, code: lesson.solution, pixels: new Uint8ClampedArray(FRAME_BYTES),
+      budget: { ms: 600_000, calls: callBudget },
+      onMemoryPeak: bytes => { peakBytes = bytes; },
+    });
+    if (!run.ok) return { ok: false, error: run.error.traceback };
+    if (run.value.cut && inputs.clock.now() < 600_000) {
+      return { ok: false, error: "solution reached the call limit before ten virtual minutes" };
+    }
+    return { ok: true, value: { peakBytes, virtualMs: inputs.clock.now() } };
+  }
   const starter = await runEngine({
     ...common,
     ...virtualInputs(lesson.golden.keys),
@@ -68,22 +94,27 @@ async function hashSolution(lesson: Lesson, framesDir?: string): Promise<Result<
   if (!solution.ok) {
     return { ok: false, error: `solution: ${solution.error.type}: ${solution.error.message}` };
   }
-  if (solution.value.check?.passed === false) {
-    return { ok: false, error: `check: ${solution.value.check.message || "failed"}` };
-  }
+  const error = solution.value.checkError;
+  if (error && error.type !== "AssertionError") return { ok: false, error: error.traceback };
+  const assertion = error && lesson.check?.split("\n")[(error.line ?? 0) - 1]?.trim();
+
   if (framesDir) {
     mkdirSync(framesDir, { recursive: true });
     writeFileSync(`${framesDir}/${lesson.id}.png`, encodePng(pixels, SCREEN_WIDTH, SCREEN_HEIGHT));
   }
-  return { ok: true, value: createHash("sha256").update(pixels).digest("hex") };
+  return { ok: true, value: {
+    hash: createHash("sha256").update(pixels).digest("hex"),
+    assertion: error && `check line ${error.line ?? "?"}: ${assertion ?? error.type} — ${error.message}`,
+  } };
 }
 
 interface GoldenJob {
   lesson: Lesson;
   framesDir?: string;
+  measureMemory: boolean;
 }
 
-function checkLesson(job: GoldenJob): Promise<Result<string, string>> {
+function checkLesson(job: GoldenJob): Promise<LessonResult> {
   // A loop without shim calls cannot consume virtual time or the call budget.
   return new Promise((resolve) => {
     const worker = new Worker(new URL(import.meta.url), { workerData: job });
@@ -92,7 +123,7 @@ function checkLesson(job: GoldenJob): Promise<Result<string, string>> {
       resolve({ ok: false, error: "timed out without finishing or reaching the virtual budget" });
     }, watchdogMs);
 
-    worker.once("message", (result: Result<string, string>) => {
+    worker.once("message", (result: LessonResult) => {
       clearTimeout(timer);
       resolve(result);
     });
@@ -130,10 +161,11 @@ function loadHashes(update: boolean): Result<Record<string, unknown>, string> {
 }
 
 async function main(): Promise<void> {
-  const update = process.argv.includes("--update");
+  const measureMemory = process.argv.includes("--memory");
+  const update = process.argv.includes("--update") && !measureMemory;
   const framesFlag = process.argv.indexOf("--frames");
   const framesDir = framesFlag === -1 ? undefined : process.argv[framesFlag + 1];
-  const expected = loadHashes(update);
+  const expected = loadHashes(update || measureMemory);
   const hashes: Record<string, string> = {};
   let failed = false;
 
@@ -142,32 +174,39 @@ async function main(): Promise<void> {
     failed = true;
   }
 
-  for (const file of readdirSync(lessonsDir).filter((name) => name.endsWith(".md")).sort()) {
+  const files = readdirSync(lessonsDir).filter((name) => name.endsWith(".md")).sort();
+  for (const file of files) {
     const id = file.slice(0, -3);
     if (!expected.ok) {
       fail(id, expected.error);
       continue;
     }
     const lesson = loadLesson(file);
-    const hash = lesson.ok ? await checkLesson({ lesson: lesson.value, framesDir }) : lesson;
-    if (!hash.ok) {
-      fail(id, hash.error);
+    const result = lesson.ok ? await checkLesson({ lesson: lesson.value, framesDir, measureMemory }) : lesson;
+    if (!result.ok) {
+      fail(id, result.error);
       continue;
     }
+    if ("peakBytes" in result.value) {
+      console.log(`${id}: ${result.value.peakBytes} bytes at ${result.value.virtualMs} virtual ms`);
+      continue;
+    }
+    const { hash, assertion } = result.value;
+    if (assertion) fail(id, assertion);
     const expectedHash = expected.value[id];
-    if (!update && hash.value !== expectedHash) {
-      fail(id, expectedHash === undefined ? "missing golden hash" : `framebuffer hash changed (got ${hash.value})`);
+    if (!update && hash !== expectedHash) {
+      fail(id, expectedHash === undefined ? "missing golden hash" : `framebuffer hash changed (got ${hash})`);
       continue;
     }
-    hashes[id] = hash.value;
-    console.log(`ok ${id}`);
+    hashes[id] = hash;
+    if (!assertion) console.log(`ok ${id}`);
   }
   if (failed) process.exitCode = 1;
-  else if (update) writeFileSync(goldenFile, JSON.stringify(hashes, null, 2) + "\n");
+  if (update && Object.keys(hashes).length === files.length) writeFileSync(goldenFile, JSON.stringify(hashes, null, 2) + "\n");
 }
 
 if (parentPort) {
   const job = workerData as GoldenJob;
-  parentPort.postMessage(await hashSolution(job.lesson, job.framesDir));
+  parentPort.postMessage(await runLesson(job));
 }
 else await main();

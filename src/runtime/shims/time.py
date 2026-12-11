@@ -1,17 +1,13 @@
-import math as _math
-
 import _pdp
 
 
 def sleep(seconds):
     if not isinstance(seconds, (int, float)):
-        _pdp.tick()
         raise TypeError("sleep duration must be a number")
-    seconds = float(seconds)
-    if seconds < 0 or not _math.isfinite(seconds):
-        _pdp.tick()
-        raise ValueError("sleep duration must be finite and non-negative")
-    _pdp.sleep(seconds)
+    # NaN also fails the positive-duration comparison.
+    ms = int(min(seconds, 2147483.647) * 1000) if seconds > 0 else 0
+    if _pdp.sleep(ms):
+        raise KeyboardInterrupt
 
 
 def monotonic():

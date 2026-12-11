@@ -14,17 +14,36 @@ export function createConsole() {
   node.append(element("h2", "panel-title", strings.console), log);
   log.append(empty);
 
+  let tail = "";
+  let scheduled = 0;
+  // Bound a single unterminated line as well as a stream of short lines.
+  const characterLimit = 64 * 1024;
+  function render() {
+    scheduled = 0;
+    const follow = log.scrollHeight - log.clientHeight - log.scrollTop < 8;
+    if (output.parentNode !== log) {
+      empty.remove();
+      log.prepend(output);
+    }
+    output.textContent = tail;
+    if (follow) log.scrollTop = log.scrollHeight;
+  }
+
   return {
     node,
     clear() {
+      cancelAnimationFrame(scheduled);
+      scheduled = 0;
+      tail = "";
       output.textContent = "";
       log.replaceChildren(empty);
     },
     append(text: string) {
-      const followOutput = log.scrollHeight - log.clientHeight - log.scrollTop < 8;
-      if (!output.isConnected) log.replaceChildren(output);
-      output.append(text);
-      if (followOutput) log.scrollTop = log.scrollHeight;
+      tail = (tail + text).slice(-characterLimit);
+      const lines = tail.split("\n");
+      const keep = tail.endsWith("\n") ? 401 : 400;
+      if (lines.length > keep) tail = lines.slice(-keep).join("\n");
+      if (!scheduled) scheduled = requestAnimationFrame(render);
     },
     error(info: PyErrorInfo) {
       empty.remove();

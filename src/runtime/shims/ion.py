@@ -3,9 +3,10 @@ import _pdp
 
 def keydown(key):
     if not isinstance(key, int):
-        _pdp.tick()
         raise TypeError("key must be an integer")
-    return _pdp.keydown(int(key) if 0 <= key < _KEY_SLOTS else -1)
+    if not -(1 << 30) <= key < (1 << 30):
+        raise OverflowError("overflow converting long int to machine word")
+    return _pdp.keydown(key)
 
 
 # The runtime appends the key constants from contract.ts.
