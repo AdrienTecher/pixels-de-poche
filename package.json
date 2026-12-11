@@ -9,6 +9,7 @@
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "lint:content": "node --experimental-strip-types scripts/lint-lessons.ts",
     "golden": "node --experimental-strip-types scripts/golden.ts",
     "check": "pnpm typecheck && pnpm test && pnpm golden",
     "e2e": "playwright test"
