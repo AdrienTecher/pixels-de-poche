@@ -12,11 +12,17 @@ solution: |
   for x in range(100, 220):
       set_pixel(x, 50, color(0, 0, 255))
 defi: |
-  Trace une ligne **bleue** horizontale à la hauteur `y = 50`, de `x = 100` jusqu’à `x = 219`.
+  Trace une ligne horizontale de `x = 100` à `x = 219` sur `y = 50`.
+  Utilise le bleu `color(0, 0, 255)` sur une seule rangée de pixels.
 check: |
-  for x in (100, 160, 219):
-      assert get_pixel(x, 50) == (0, 0, 248), "Il manque du bleu en (" + str(x) + ", 50)."
-  assert get_pixel(99, 50) != (0, 0, 248), "La ligne commence trop tôt : elle doit partir de x = 100."
+  from kandinsky import color as couleur_attendue
+
+  bleu_attendu = couleur_attendue(0, 0, 255)
+  for x in range(100, 220):
+      assert get_pixel(x, 50) == bleu_attendu, "Utilise le bleu demandé sur chaque pixel de x = 100 à x = 219."
+      assert get_pixel(x, 49) != bleu_attendu and get_pixel(x, 51) != bleu_attendu, "Trace la ligne sur une seule rangée de pixels."
+  assert get_pixel(99, 50) != bleu_attendu, "Fais commencer la ligne à x = 100."
+  assert get_pixel(220, 50) != bleu_attendu, "Fais finir la ligne à x = 219."
 golden:
   ms: 500
 ---

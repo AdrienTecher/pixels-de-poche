@@ -21,25 +21,33 @@ solution: |
   draw_string("Atelier", 50, 70, blanc, bleu)
   draw_string(ligne, 50, 105, jaune, bleu)
 defi: |
-  Garde « Atelier » et affiche **Places : 7** en jaune sur le panneau bleu à partir de `(50, 105)`. Range le nombre dans la variable `places` et construis le texte dans la variable `ligne`.
+  Garde « Atelier » sur le panneau bleu. Affiche `Places : 7` en jaune à partir de `(50, 105)`.
+  Utilise `color(255, 255, 0)` pour le jaune.
+  Range le nombre dans la variable `places` et construis le texte dans la variable `ligne`.
 check: |
+  import kandinsky as dessin_attendu
+
+  def verifie_texte(texte, x, y, encre, fond):
+      # On dessine le texte attendu par-dessus, puis on rétablit les pixels d’origine.
+      largeur = 10 * len(texte)
+      pixels = [get_pixel(x + dx, y + dy) for dy in range(18) for dx in range(largeur)]
+      dessin_attendu.draw_string(texte, x, y, encre, fond)
+      identique = True
+      for i, pixel in enumerate(pixels):
+          px, py = x + i % largeur, y + i // largeur
+          if get_pixel(px, py) != pixel:
+              identique = False
+              dessin_attendu.set_pixel(px, py, pixel)
+      return identique
+
   assert globals().get("places") == 7, "Donne la valeur 7 à la variable places."
   assert globals().get("ligne") == "Places : 7", "Construis le texte Places : 7 dans la variable ligne."
-  assert get_pixel(40, 100) == (0, 0, 248), "Garde le panneau bleu derrière le texte."
-  for x1, y1, x2, y2, couleur, message in (
-      (50, 70, 120, 88, (248, 252, 248), "Garde le titre Atelier en blanc."),
-      (50, 105, 150, 123, (248, 252, 0), "Affiche la ligne en jaune à partir de (50, 105)."),
-  ):
-      trouve = False
-      for x in range(x1, x2):
-          for y in range(y1, y2):
-              if get_pixel(x, y) == couleur:
-                  trouve = True
-                  break
-          if trouve:
-              break
-      assert trouve, message
-  assert get_pixel(139, 105) == (0, 0, 248), "Mets du bleu derrière les lettres de la deuxième ligne."
+  bleu_attendu = dessin_attendu.color(0, 0, 255)
+  blanc_attendu = dessin_attendu.color(255, 255, 255)
+  jaune_attendu = dessin_attendu.color(255, 255, 0)
+  assert get_pixel(40, 100) == bleu_attendu, "Garde le panneau bleu derrière le texte."
+  assert verifie_texte("Atelier", 50, 70, blanc_attendu, bleu_attendu), "Garde le titre Atelier en blanc à sa place."
+  assert verifie_texte("Places : 7", 50, 105, jaune_attendu, bleu_attendu), "Affiche Places : 7 en jaune sur fond bleu à partir de (50, 105)."
 golden:
   ms: 500
   keys: []

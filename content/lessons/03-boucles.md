@@ -23,17 +23,25 @@ solution: |
           else:
               fill_rect(x, y, 24, 24, blanc)
 defi: |
-  Fais un damier de **8 colonnes et 6 lignes**. Place sa première case en `(64, 40)`. Les cases font 24 pixels de côté. Commence en bleu et alterne avec du blanc. L’alternance va de gauche à droite et de haut en bas.
+  Fais un damier de **8 colonnes et 6 lignes**. Place sa première case en `(64, 40)`. Les cases font 24 pixels de côté.
+  Commence en bleu avec `color(0, 0, 255)` et alterne avec le blanc `color(255, 255, 255)`.
+  L’alternance va de gauche à droite et de haut en bas.
 check: |
+  from kandinsky import color as couleur_attendue
+
+  blanc_attendu = couleur_attendue(255, 255, 255)
+  bleu_attendu = couleur_attendue(0, 0, 255)
   for ligne in range(6):
       for colonne in range(8):
-          couleur = (248, 252, 248)
+          couleur = blanc_attendu
           if (ligne + colonne) % 2 == 0:
-              couleur = (0, 0, 248)
+              couleur = bleu_attendu
           for dx, dy in ((0, 0), (12, 12), (23, 23)):
               assert get_pixel(64 + colonne * 24 + dx, 40 + ligne * 24 + dy) == couleur, "Vérifie la couleur et la taille de la case en ligne " + str(ligne + 1) + ", colonne " + str(colonne + 1) + "."
-  for x, y in ((63, 40), (256, 64), (64, 39), (88, 184)):
-      assert get_pixel(x, y) == (248, 252, 248), "Le damier dépasse du rectangle demandé."
+  for y in range(40, 184):
+      assert get_pixel(63, y) == blanc_attendu and get_pixel(256, y) == blanc_attendu, "Limite le damier à 8 colonnes à partir de x = 64."
+  for x in range(64, 256):
+      assert get_pixel(x, 39) == blanc_attendu and get_pixel(x, 184) == blanc_attendu, "Limite le damier à 6 lignes à partir de y = 40."
 golden:
   ms: 500
   keys: []
