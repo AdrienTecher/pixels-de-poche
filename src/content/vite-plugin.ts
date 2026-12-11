@@ -75,7 +75,9 @@ export function lessonContent(): Plugin {
         this.addWatchFile(pageDir);
         const pages = Object.fromEntries(markdownFiles(pageDir).map((file) => {
           this.addWatchFile(file);
-          return [basename(file, ".md"), markdown.render(readFileSync(file, "utf8"))];
+          // Pages carry a frontmatter title like lessons; the page shell renders it, not the body.
+          const body = readFileSync(file, "utf8").replace(/\r\n/g, "\n").replace(/^---\n[\s\S]*?\n---\n/, "");
+          return [basename(file, ".md"), markdown.render(body)];
         }));
         return `export default ${JSON.stringify(pages)};`;
       }
