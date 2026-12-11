@@ -35,8 +35,13 @@
   }
 }
 
-.calculator {
+.calculator, .console {
   width: min(100%, 356px);
+  /* The bezel, shell and their borders take 36px around the screen. */
+  width: min(100%, max(356px, calc(round(down, 100% - 36px, 320px) + 36px)));
+}
+
+.calculator {
   min-width: 0;
   padding: 11px;
   background: var(--shell);
@@ -50,7 +55,6 @@
   display: grid;
   place-items: center;
   margin-inline: auto;
-  max-width: 332px;
   padding: 6px;
   background: var(--bezel);
   border-radius: 14px;
@@ -60,6 +64,7 @@
 .screen {
   display: block;
   width: min(100%, 320px);
+  width: min(100%, max(320px, round(down, 100%, 320px)));
   height: auto;
   aspect-ratio: 320 / 222;
   background: white;
@@ -72,18 +77,18 @@
 .screen-notice {
   position: absolute;
   z-index: 1;
-  inset: 12px;
+  inset: 6px;
   display: grid;
   align-content: center;
   gap: 0.38rem;
-  padding: 0.8rem clamp(0.75rem, 2vw, 1.8rem);
+  padding: 0.35rem clamp(0.55rem, 2vw, 1.8rem);
   color: var(--ink);
   text-align: center;
-  pointer-events: none;
 }
 
 .screen-notice strong { font-size: 1.12rem; line-height: 1.24; }
 .screen-notice span { color: var(--ink-2); font-size: 0.92rem; line-height: 1.35; }
+.screen-notice button { justify-self: center; }
 .screen-footer {
   display: flex;
   justify-content: space-between;
@@ -149,7 +154,7 @@
 .key-left { grid-area: left; }
 .key-down { grid-area: down; }
 .key-right { grid-area: right; }
-.action-keys { display: flex; gap: 0.35rem; }
+.action-keys { display: grid; grid-template-columns: repeat(2, auto); gap: 4px; }
 .pad-key {
   position: relative;
   isolation: isolate;
@@ -181,9 +186,18 @@
 .pad-key.held { color: var(--ink); --key-fill: var(--panel); }
 .pad-key.held::before { box-shadow: none; }
 .pad-key.held::before, .pad-key.held .key-label { transform: translateY(2px); }
+.key-back {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-height: 26px;
+  color: var(--ink-2);
+}
+.key-back::before { inset-block: 0; background: transparent; box-shadow: none; }
+.key-back.held::before { background: var(--panel); }
 .key-ok { --key-fill: #EBECFF; --key-rule: #C0C3F1; --key-depth: #ADAEE3; color: #242FAB; }
 .key-exe { --key-fill: var(--bezel); --key-rule: var(--bezel); --key-depth: #69665F; color: white; }
 .key-exe:hover { --key-fill: #42403C; color: white; }
+.key-legend { padding: 0.3rem 0.15rem 0; color: var(--ink-2); font-size: 0.82rem; line-height: 1.35; }
 
 .editor-pane, .console {
   background: var(--raised-paper);
@@ -239,7 +253,6 @@
 .syntax-comment { color: var(--ink-2); }
 .syntax-function { color: #553A87; }
 
-.console { width: min(100%, 356px); }
 .console .panel-title { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--rule); }
 .console-log {
   min-height: 3rem;
@@ -258,11 +271,13 @@
 @media (max-width: 899px) {
   .machine-pane { justify-items: stretch; }
   .machine-pane .calculator, .console { margin-inline: auto; }
+  .d-pad { grid-template-columns: repeat(3, 44px); }
+  .pad-key { min-width: 44px; min-height: 44px; }
+  .key-back::before { inset-block: 7px; }
 }
 @media (max-width: 370px) {
   .calculator { padding: 8px; }
   .screen-dimensions { display: none; }
-  .action-keys { gap: 0.25rem; }
   .pad-key { padding-inline: 0.4rem; }
 }
 @media (prefers-reduced-motion: reduce) {

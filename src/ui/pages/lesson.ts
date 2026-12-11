@@ -12,7 +12,7 @@ export function lessonPage(lesson: RenderedLesson, lessons: RenderedLesson[]) {
   const heading = element("div", "lesson-heading");
   const title = element("div");
   title.append(
-    element("p", "lesson-position", strings.lessonPosition(lesson.order)),
+    element("p", "lesson-position", strings.lessonPosition(lesson.order, lessons.length)),
     element("h1", "", lesson.title),
   );
   const index = lessons.indexOf(lesson);
@@ -44,11 +44,17 @@ export function lessonPage(lesson: RenderedLesson, lessons: RenderedLesson[]) {
   const workspace = createWorkspace({
     id: lesson.id,
     starter: lesson.starter,
-    onCheck(event) {
-      if (event.passed) succeed();
+    onCheck(passed, message) {
+      if (passed) succeed();
       else {
         result.className = "check-result check-failed";
-        result.textContent = event.message || strings.retry;
+        result.textContent = message || strings.retry;
+      }
+      if (matchMedia("(max-width: 899px)").matches) {
+        const bounds = challenge.getBoundingClientRect();
+        if (bounds.top < window.innerHeight && bounds.bottom > 0) {
+          result.scrollIntoView({ block: "nearest" });
+        }
       }
     },
   });

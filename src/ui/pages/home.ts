@@ -47,18 +47,17 @@ export function homePage(lessons: RenderedLesson[]) {
   const columns = element("div", "course-parts");
   for (const part of parts) {
     const group = element("section", "course-part");
-    const count = (value: number) => value.toString().padStart(2, "0");
     const heading = element("div", "course-heading");
     heading.append(
       element("h3", "", part.title),
-      element("span", "course-range", `${count(part.from)}–${count(part.to)}`),
+      element("span", "course-range", strings.courseRange(part.from, part.to)),
     );
     group.append(heading);
     const cards = element("ul", "lesson-cards");
     for (const lesson of lessons.filter(({ order }) => order >= part.from && order <= part.to)) {
       const row = element("li");
       const card = link("", routes.lesson(lesson.id), "lesson-card");
-      const order = element("span", "card-number", count(lesson.order));
+      const order = element("span", "card-number", strings.lessonNumber(lesson.order));
       const info = element("div", "lesson-card-info");
       const status = progressFor(lesson.id) ?? "new";
       info.append(

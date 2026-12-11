@@ -1,7 +1,8 @@
+import { indentWithTab } from "@codemirror/commands";
 import { python } from "@codemirror/lang-python";
 import { indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { EditorState, StateEffect, StateField } from "@codemirror/state";
-import { Decoration, EditorView, lineNumbers, type DecorationSet } from "@codemirror/view";
+import { Decoration, EditorView, keymap, lineNumbers, type DecorationSet } from "@codemirror/view";
 import { minimalSetup } from "codemirror";
 import { pythonHighlight } from "./highlight.ts";
 import { strings } from "./strings.ts";
@@ -34,8 +35,11 @@ export function createEditor(parent: HTMLElement, code: string, changed: (source
       python(),
       syntaxHighlighting(pythonHighlight),
       indentUnit.of("    "),
+      keymap.of([indentWithTab]),
       EditorState.tabSize.of(4),
-      EditorView.contentAttributes.of({ "aria-label": strings.editor, spellcheck: "false", autocapitalize: "off" }),
+      EditorView.contentAttributes.of({
+        "aria-label": strings.editor, "aria-describedby": "editor-keys", spellcheck: "false", autocapitalize: "off",
+      }),
       errorHighlight,
       EditorView.updateListener.of((update) => {
         if (update.docChanged) changed(update.state.doc.toString());
@@ -52,9 +56,9 @@ export function createEditor(parent: HTMLElement, code: string, changed: (source
       });
       view.focus();
     },
-    highlight(line: number | null) {
+    highlight(line: number | null, scroll = true) {
       const effects: StateEffect<unknown>[] = [errorLine.of(line)];
-      if (line !== null && line >= 1 && line <= view.state.doc.lines) {
+      if (scroll && line !== null && line >= 1 && line <= view.state.doc.lines) {
         effects.push(EditorView.scrollIntoView(view.state.doc.line(line).from));
       }
       view.dispatch({ effects });

@@ -299,8 +299,7 @@ button { font: inherit; }
 }
 .challenge h2 { margin-bottom: 0.55rem; font-size: 1.45rem; }
 .challenge-actions { display: flex; flex-wrap: wrap; gap: 0.42rem; margin-top: 0.85rem; }
-.check-result:empty { margin: 0; }
-.check-result { margin-top: 0.75rem; }
+.check-result { min-block-size: 2lh; margin-top: 0.75rem; scroll-margin-block: 0.75rem; }
 .check-failed { color: var(--error); }
 .success-stamp {
   display: inline-block;

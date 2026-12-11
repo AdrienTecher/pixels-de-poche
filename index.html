@@ -3,7 +3,34 @@
   <head>
     <!-- Every asset is same-origin, so require-corp works everywhere; coi-serviceworker 0.1.7
          would send credentialless to Safari, which ignores it and never isolates. -->
-    <script>window.coi = { coepCredentialless: () => false };</script>
+    <script>
+      (() => {
+        const reloadKey = "pdp:isolation-reloaded";
+        let canReload = false;
+        try {
+          if (window.crossOriginIsolated) sessionStorage.removeItem(reloadKey);
+          canReload = window.crossOriginIsolated === false && window.isSecureContext
+            && "serviceWorker" in navigator && !navigator.serviceWorker.controller
+            && sessionStorage.getItem(reloadKey) === null;
+        } catch {
+          // A reload cannot be bounded when this window blocks session storage.
+        }
+        document.documentElement.dataset.isolationReload = canReload ? "pending" : "unavailable";
+        const reload = () => {
+          // The service worker asks at updatefound, before it can serve isolation headers.
+          if (!canReload || !navigator.serviceWorker.controller) return;
+          canReload = false;
+          try {
+            sessionStorage.setItem(reloadKey, "1");
+          } catch {
+            return;
+          }
+          location.reload();
+        };
+        if (canReload) navigator.serviceWorker.addEventListener("controllerchange", reload, { once: true });
+        window.coi = { coepCredentialless: () => false, doReload: reload };
+      })();
+    </script>
     <script src="./coi-serviceworker.js"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
