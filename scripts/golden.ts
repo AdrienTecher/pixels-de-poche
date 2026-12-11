@@ -1,11 +1,14 @@
+// Runs every lesson's starter and solution headless and pins the final frame.
+// --update rewrites content/golden.json; --frames DIR also writes one PNG per lesson for review.
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { Worker, parentPort, workerData } from "node:worker_threads";
 import { parseLesson } from "../src/content/parse.ts";
 import type { GoldenSpec, Lesson } from "../src/content/schema.ts";
-import { KEYS, KEY_SLOTS, type Result } from "../src/runtime/contract.ts";
+import { KEYS, KEY_SLOTS, SCREEN_HEIGHT, SCREEN_WIDTH, type Result } from "../src/runtime/contract.ts";
 import { runEngine } from "../src/runtime/engine.ts";
 import { FRAME_BYTES } from "../src/runtime/framebuffer.ts";
+import { encodePng } from "./png.ts";
 
 const lessonsDir = new URL("../content/lessons/", import.meta.url);
 const goldenFile = new URL("../content/golden.json", import.meta.url);
@@ -32,7 +35,7 @@ function virtualInputs(steps: GoldenSpec["keys"]) {
   return { clock, keys };
 }
 
-async function hashSolution(lesson: Lesson): Promise<Result<string, string>> {
+async function hashSolution(lesson: Lesson, framesDir?: string): Promise<Result<string, string>> {
   const shims = {
     kandinsky: readFileSync(new URL("../src/runtime/shims/kandinsky.py", import.meta.url), "utf8"),
     ion: readFileSync(new URL("../src/runtime/shims/ion.py", import.meta.url), "utf8"),
@@ -68,13 +71,22 @@ async function hashSolution(lesson: Lesson): Promise<Result<string, string>> {
   if (solution.value.check?.passed === false) {
     return { ok: false, error: `check: ${solution.value.check.message || "failed"}` };
   }
+  if (framesDir) {
+    mkdirSync(framesDir, { recursive: true });
+    writeFileSync(`${framesDir}/${lesson.id}.png`, encodePng(pixels, SCREEN_WIDTH, SCREEN_HEIGHT));
+  }
   return { ok: true, value: createHash("sha256").update(pixels).digest("hex") };
 }
 
-function checkLesson(lesson: Lesson): Promise<Result<string, string>> {
+interface GoldenJob {
+  lesson: Lesson;
+  framesDir?: string;
+}
+
+function checkLesson(job: GoldenJob): Promise<Result<string, string>> {
   // A loop without shim calls cannot consume virtual time or the call budget.
   return new Promise((resolve) => {
-    const worker = new Worker(new URL(import.meta.url), { workerData: lesson });
+    const worker = new Worker(new URL(import.meta.url), { workerData: job });
     const timer = setTimeout(() => {
       void worker.terminate();
       resolve({ ok: false, error: "timed out without finishing or reaching the virtual budget" });
@@ -119,6 +131,8 @@ function loadHashes(update: boolean): Result<Record<string, unknown>, string> {
 
 async function main(): Promise<void> {
   const update = process.argv.includes("--update");
+  const framesFlag = process.argv.indexOf("--frames");
+  const framesDir = framesFlag === -1 ? undefined : process.argv[framesFlag + 1];
   const expected = loadHashes(update);
   const hashes: Record<string, string> = {};
   let failed = false;
@@ -135,7 +149,7 @@ async function main(): Promise<void> {
       continue;
     }
     const lesson = loadLesson(file);
-    const hash = lesson.ok ? await checkLesson(lesson.value) : lesson;
+    const hash = lesson.ok ? await checkLesson({ lesson: lesson.value, framesDir }) : lesson;
     if (!hash.ok) {
       fail(id, hash.error);
       continue;
@@ -152,5 +166,8 @@ async function main(): Promise<void> {
   else if (update) writeFileSync(goldenFile, JSON.stringify(hashes, null, 2) + "\n");
 }
 
-if (parentPort) parentPort.postMessage(await hashSolution(workerData as Lesson));
+if (parentPort) {
+  const job = workerData as GoldenJob;
+  parentPort.postMessage(await hashSolution(job.lesson, job.framesDir));
+}
 else await main();
