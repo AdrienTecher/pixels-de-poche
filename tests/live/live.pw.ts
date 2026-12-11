@@ -1,0 +1,32 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const screen = (page: Page) => page.locator("canvas.screen");
+
+async function pixel(page: Page, x: number, y: number) {
+  return screen(page).evaluate((canvas: HTMLCanvasElement, [px, py]) => {
+    return Array.from(canvas.getContext("2d")?.getImageData(px, py, 1, 1).data ?? []);
+  }, [x, y] as const);
+}
+
+test("first visit isolates the page, then lesson 00 runs", async ({ page }) => {
+  await page.goto("./#/lecon/00-bienvenue");
+  await expect(page.locator(".screen-notice")).toHaveCount(0, { timeout: 20_000 });
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+  await page.getByRole("button", { name: "Exécuter", exact: true }).click();
+  await expect.poll(() => pixel(page, 160, 111)).toEqual([248, 0, 0, 255]);
+});
+
+test("the last project's starter draws its wall of bricks", async ({ page }) => {
+  await page.goto("./#/lecon/13-rebonds");
+  await expect(page.locator(".screen-notice")).toHaveCount(0, { timeout: 20_000 });
+  await page.getByRole("button", { name: "Exécuter", exact: true }).click();
+  // First brick: fill_rect(18, 54, 52, 14, (255, 130, 0)), stored as RGB565.
+  await expect.poll(() => pixel(page, 44, 60), { timeout: 10_000 }).toEqual([248, 128, 0, 255]);
+  await page.screenshot({ path: `test-results/live-rebonds-${test.info().project.name}.png` });
+});
+
+test("code samples show <= as typed, without a ligature", async ({ page }) => {
+  await page.goto("./#/lecon/13-rebonds");
+  const ligatures = await page.locator(".markdown pre code").first().evaluate((node) => getComputedStyle(node).fontVariantLigatures);
+  expect(ligatures).toBe("none");
+});

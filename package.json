@@ -14,7 +14,8 @@
     "check": "pnpm typecheck && pnpm test && pnpm golden",
     "e2e": "playwright test",
     "font-atlas": "node --experimental-strip-types scripts/build-font-atlas.ts",
-    "smoke:runtime": "playwright test --config tests/runtime-smoke/playwright.config.ts"
+    "smoke:runtime": "playwright test --config tests/runtime-smoke/playwright.config.ts",
+    "smoke:live": "playwright test --config tests/live/playwright.config.ts"
   },
   "dependencies": {
     "@codemirror/lang-python": "^6.2.1",
