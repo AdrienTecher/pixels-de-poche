@@ -1,0 +1,78 @@
+---
+title: "Un écran qui répond aux touches"
+summary: "Fabrique un indicateur qui change quand tu tiens une flèche enfoncée."
+kind: interactif
+starter: |
+  from kandinsky import *
+  from ion import *
+
+  if keydown(KEY_LEFT):
+      draw_string("Gauche", 50, 100)
+  else:
+      draw_string("Au repos", 50, 100)
+solution: |
+  from kandinsky import *
+  from ion import *
+  from time import *
+
+  ancien = ""
+  while True:
+      if keydown(KEY_LEFT) and keydown(KEY_RIGHT):
+          message = "Les deux"
+      elif keydown(KEY_LEFT):
+          message = "Gauche"
+      elif keydown(KEY_RIGHT):
+          message = "Droite"
+      else:
+          message = "Au repos"
+      if message != ancien:
+          draw_string(message + "        ", 50, 100)
+          ancien = message
+      sleep(0.04)
+defi: |
+  Fais afficher « Les deux » quand tu tiens les deux flèches horizontales ensemble. Relâche une flèche pour retrouver l'autre direction à l'écran.
+golden:
+  ms: 3600
+  keys:
+    - {at: 240, key: KEY_LEFT, down: true}
+    - {at: 760, key: KEY_RIGHT, down: true}
+    - {at: 1280, key: KEY_LEFT, down: false}
+    - {at: 1920, key: KEY_RIGHT, down: false}
+    - {at: 2800, key: KEY_LEFT, down: true}
+    - {at: 3200, key: KEY_RIGHT, down: true}
+  seed: 5
+---
+
+Tu vas fabriquer un indicateur qui affiche la flèche que tu tiens enfoncée. Le code de départ lit le clavier une seule fois. Avec une boucle, l'écran répondra aussi aux touches que tu presses après le lancement.
+
+## Lire le clavier à chaque tour
+
+```python
+from kandinsky import *
+from ion import *
+from time import *
+
+ancien = ""
+while True:
+    if keydown(KEY_LEFT):
+        message = "Gauche"
+    elif keydown(KEY_RIGHT):
+        message = "Droite"
+    else:
+        message = "Au repos"
+
+    if message != ancien:
+        draw_string(message + "        ", 50, 100)
+        ancien = message
+    sleep(0.04)
+```
+
+`ion` permet de lire les touches. `KEY_LEFT` désigne la flèche de gauche. `keydown(KEY_LEFT)` vaut `True` tant que tu la tiens enfoncée. `elif` teste la flèche de droite seulement si le premier test était faux. `else` choisit le mot qui s'affiche quand les deux flèches sont relâchées.
+
+La variable `ancien` commence avec un texte vide. `!=` signifie « différent de ». Si le message change, `draw_string` l'écrit en `(50, 100)`. Les espaces ajoutés à la fin peignent du blanc derrière la fin de l'ancien mot. Ensuite, `ancien = message` mémorise ce qui vient d'être écrit. Avec `sleep(0.04)`, chaque lecture est séparée de la suivante par une courte pause.
+
+## Tester deux touches ensemble
+
+Lance l'exemple, puis sélectionne l'écran de la calculatrice si tu as cliqué ailleurs. Essaie gauche, droite, puis relâche les touches. Si tu tiens les deux flèches avec le clavier de l'ordinateur, le premier test gagne et tu lis « Gauche ». Garde la droite enfoncée et relâche seulement la gauche. Le texte change dès la lecture suivante.
+
+Ajoute un test `if keydown(KEY_LEFT) and keydown(KEY_RIGHT):` tout en haut de la série. `and` exige que les deux tests soient vrais au même tour. La branche « Gauche » peut alors démarrer par `elif`, comme celle de droite. Le test le plus précis passe en premier.
