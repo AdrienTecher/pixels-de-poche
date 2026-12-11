@@ -1,6 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { pythonLanguage } from "@codemirror/lang-python";
-// @ts-expect-error The MicroPython package ships without type declarations.
 import { loadMicroPython } from "@micropython/micropython-webassembly-pyscript";
 import MarkdownIt from "markdown-it";
 import { parseLesson } from "../src/content/parse.ts";
@@ -8,10 +7,7 @@ import { parseLesson } from "../src/content/parse.ts";
 const directory = new URL("../content/lessons/", import.meta.url);
 const allowedModules = new Set(["kandinsky", "ion", "time", "random", "math"]);
 const markdown = new MarkdownIt();
-const micropython: {
-  globals: { set(name: string, value: string): void };
-  runPython(source: string): unknown;
-} = await loadMicroPython();
+const micropython = await loadMicroPython();
 
 function checkRestrictions(source: string): string | undefined {
   let reason: string | undefined;
