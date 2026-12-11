@@ -300,6 +300,22 @@ test("Canvas fits at two integer pixels per device pixel and the loupe still use
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test("After a hard refresh, an active but non-controlling worker still gets its one reload", async ({ page }) => {
+  // Shift+Reload: the worker is already active, the page is uncontrolled, and no controllerchange comes.
+  await page.addInitScript(() => {
+    const serviceWorkers = navigator.serviceWorker;
+    Object.defineProperty(serviceWorkers, "controller", { get: () => null });
+    Object.defineProperty(serviceWorkers, "ready", { value: Promise.resolve({ active: {} }) });
+    Object.defineProperty(serviceWorkers, "register", {
+      value: async () => Object.assign(new EventTarget(), { scope: location.origin, active: {} }),
+    });
+  });
+  await page.goto(sandboxPath);
+  // The reload may interrupt the first load before its load event; the session flag records it.
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("pdp:isolation-reloaded"))).toBe("1");
+  await expect(page.locator(".screen-notice")).toContainText(/navigation privée/i);
+});
+
 test.describe("without cross-origin isolation", () => {
   // Blocking the service worker keeps COOP/COEP off, as on a first visit before it takes over.
   test.use({ serviceWorkers: "block" });
@@ -328,6 +344,9 @@ test.describe("without cross-origin isolation", () => {
       const serviceWorkers = navigator.serviceWorker;
       let controller = null as object | null;
       Object.defineProperty(serviceWorkers, "controller", { get: () => controller });
+      Object.defineProperty(serviceWorkers, "ready", {
+        value: new Promise((resolve) => window.addEventListener("load", () => resolve({ active: {} }), { once: true })),
+      });
       Object.defineProperty(serviceWorkers, "register", {
         value: async () => {
           const registration = Object.assign(new EventTarget(), { scope: location.origin, active: null });

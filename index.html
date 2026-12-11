@@ -17,15 +17,18 @@
         }
         document.documentElement.dataset.isolationReload = canReload ? "pending" : "unavailable";
         const reload = () => {
-          // The service worker asks at updatefound, before it can serve isolation headers.
-          if (!canReload || !navigator.serviceWorker.controller) return;
+          if (!canReload) return;
           canReload = false;
-          try {
-            sessionStorage.setItem(reloadKey, "1");
-          } catch {
-            return;
-          }
-          location.reload();
+          // The service worker asks at updatefound, before it can serve isolation headers, and after a
+          // hard refresh it is already active but never claims the page: wait for an active worker.
+          navigator.serviceWorker.ready.then(() => {
+            try {
+              sessionStorage.setItem(reloadKey, "1");
+            } catch {
+              return;
+            }
+            location.reload();
+          });
         };
         if (canReload) navigator.serviceWorker.addEventListener("controllerchange", reload, { once: true });
         window.coi = { coepCredentialless: () => false, doReload: reload };
