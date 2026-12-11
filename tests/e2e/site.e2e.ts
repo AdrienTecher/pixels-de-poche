@@ -90,12 +90,13 @@ test("Examples require confirmation before replacing modified code", async ({ pa
 });
 
 test("Loupe samples the top-left pixel of the idle screen", async ({ page }) => {
-  await page.goto(lessonPath);
+  await openRuntimePage(page, lessonPath);
   await screen(page).hover({ position: { x: 0.5, y: 0.5 } });
   const loupe = page.locator(".loupe");
   await expect(loupe).toBeVisible();
   await expect(loupe).toContainText("x 0 · y 0");
-  await expect(loupe).toContainText("(255, 255, 255)");
+  // The calculator stores colours in RGB565: white reads back as (248, 252, 248).
+  await expect(loupe).toContainText("(248, 252, 248)");
   await expect(page.locator(".screen-readout")).toContainText("x 0 · y 0");
 });
 
@@ -150,41 +151,55 @@ test("Keyboard traversal reaches every visible control", async ({ page }) => {
   expect(reached.size).toBe(count);
 });
 
-test("Sandbox works independently and shows the unavailable runtime", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("./");
-  await page.getByRole("link", { name: strings.sandbox }).click();
-  await expect(page.getByRole("heading", { name: strings.sandbox })).toBeVisible();
-  await expect(page.getByText(strings.unavailable["unsupported-browser"][0], { exact: true })).toBeVisible();
-  await enterCode(page, edited);
-  await page.keyboard.press("ControlOrMeta+Enter");
-  await expect(screen(page)).toBeFocused();
-  await page.reload();
-  await expect(editor(page)).toContainText("print('Salut !')");
-  expect(errors).toEqual([]);
+test.describe("without cross-origin isolation", () => {
+  // Blocking the service worker keeps COOP/COEP off, as on a first visit before it takes over.
+  test.use({ serviceWorkers: "block" });
+
+  test("Sandbox works independently and explains the missing runtime", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("./");
+    await page.getByRole("link", { name: strings.sandbox }).click();
+    await expect(page.getByRole("heading", { name: strings.sandbox })).toBeVisible();
+    await expect(page.getByText(strings.unavailable["not-isolated"][0], { exact: true })).toBeVisible();
+    await enterCode(page, edited);
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(screen(page)).toBeFocused();
+    await page.reload();
+    await expect(editor(page)).toContainText("print('Salut !')");
+    // Playwright's blocked register() resolves to undefined, which no browser does; coi-serviceworker trips on it.
+    expect(errors.filter((message) => !message.includes("reading 'scope'"))).toEqual([]);
+  });
+
+  test("Visual baseline — home", async ({ page }) => {
+    await page.goto("./");
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(() => pixel(page, 0, 0)).toEqual([40, 48, 120, 255]);
+    await expect(page).toHaveScreenshot("home.png", { animations: "disabled" });
+  });
 });
 
-test("Device route displays its placeholder while content is absent", async ({ page }) => {
+test("Device route shows how to move a script to the calculator", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("link", { name: strings.devicePage }).click();
   await expect(page).toHaveURL(/#\/sur-ta-calculatrice$/);
-  await expect(page.getByText(strings.pendingPage)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Avant d’envoyer" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /title:/ })).toHaveCount(0);
 });
-
-for (const [name, path] of [["home", "./"], ["lesson-00", lessonPath], ["sandbox", "./#/bac-a-sable"]] as const) {
-  test(`Visual baseline — ${name}`, async ({ page }) => {
-    await page.goto(path);
-    await page.evaluate(() => document.fonts.ready);
-    if (name === "home") await expect.poll(() => pixel(page, 0, 0)).toEqual([40, 48, 120, 255]);
-    await expect(page).toHaveScreenshot(`${name}.png`, { animations: "disabled" });
-  });
-}
 
 async function openRuntimePage(page: Page, path: string) {
   await page.goto(path);
-  await expect(page.locator(".screen-notice")).toHaveCount(0);
+  // First visit: the service worker installs, then reloads the page once with COOP/COEP.
+  await expect(page.locator(".screen-notice")).toHaveCount(0, { timeout: 20_000 });
   await expect(screen(page)).toBeVisible();
+}
+
+for (const [name, path] of [["lesson-00", lessonPath], ["sandbox", "./#/bac-a-sable"]] as const) {
+  test(`Visual baseline — ${name}`, async ({ page }) => {
+    await openRuntimePage(page, path);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page).toHaveScreenshot(`${name}.png`, { animations: "disabled" });
+  });
 }
 
 test("Exécuter draws lesson 00’s red pixel @runtime", async ({ page }) => {
