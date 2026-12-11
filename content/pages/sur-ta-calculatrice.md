@@ -23,3 +23,5 @@ Depuis un ordinateur, connecte-toi à ton compte sur le site officiel de NumWork
 - Lance le programme ici. Sélectionne l'écran de la calculatrice virtuelle d'un clic ou avec la touche Tab, puis essaie les touches de ton jeu.
 
 La vraie calculatrice exécute Python plus lentement que cette page sur ton ordinateur. Essaie ton jeu sur la calculatrice après le transfert pour voir comment il répond aux touches.
+
+Tes jeux tournent dans une boucle `while True` qui ne s'arrête jamais toute seule. Sur la calculatrice, appuie sur la touche **retour** pour interrompre le programme ; si rien ne se passe, garde-la enfoncée un instant.
