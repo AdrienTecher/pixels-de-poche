@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { markProgress, progressFor, savedCode, saveCode } from "../../src/ui/progress.ts";
+import {
+  courseProgress, markProgress, progressFor, savedCode, saveCode, savedTrial, saveTrial,
+} from "../../src/ui/progress.ts";
 
 function localStorageWith(values: Record<string, string> = {}) {
   const storage = new Map(Object.entries(values));
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => storage.get(key) ?? null,
     setItem: (key: string, value: string) => storage.set(key, value),
+    removeItem: (key: string) => storage.delete(key),
   });
   return storage;
 }
@@ -33,5 +36,50 @@ describe("progress", () => {
     saveCode("00-bienvenue", "");
     expect(savedCode("00-bienvenue", "pass")).toBe("");
     expect(storage.get("pdp:code:00-bienvenue")).toBe("");
+  });
+
+  const lessons = ["a", "b", "c"].map((id) => ({ id }));
+  const resume = () => courseProgress(lessons).resume?.id;
+
+  it("resumes the last unfinished visit, including after reviewing a completed lesson", () => {
+    localStorageWith();
+    expect(resume()).toBe("a");
+    markProgress("a", "reussie");
+    markProgress("b", "en-cours");
+    markProgress("c", "en-cours");
+    markProgress("a", "en-cours");
+    expect(resume()).toBe("c");
+    markProgress("c", "reussie");
+    expect(resume()).toBe("b");
+    markProgress("b", "reussie");
+    expect(courseProgress(lessons)).toMatchObject({ done: 3, resume: undefined });
+  });
+
+  it("continues after an out-of-order success, then wraps to the first gap", () => {
+    localStorageWith({ "pdp:progress": '{"gone":"reussie"}', "pdp:last-lesson": "gone" });
+    expect(courseProgress(lessons).done).toBe(0);
+    expect(resume()).toBe("a");
+    markProgress("b", "reussie");
+    expect(resume()).toBe("c");
+    markProgress("c", "reussie");
+    expect(resume()).toBe("a");
+  });
+
+  it("finds old attempts before the first untouched lesson", () => {
+    localStorageWith({ "pdp:progress": '{"b":"en-cours"}' });
+    expect(resume()).toBe("b");
+  });
+
+  it("keeps trials separate from the pupil's code even if storage is blocked", () => {
+    localStorageWith({ "pdp:trial:blocked": '{"code":42}' });
+    expect(savedTrial("blocked")).toBeUndefined();
+    vi.stubGlobal("localStorage", undefined);
+    const trial = { kind: "example", code: "print(2)", edited: true } as const;
+    expect(saveCode("blocked", "print(1)")).toBe(false);
+    expect(saveTrial("blocked", trial)).toBe(false);
+    expect(savedTrial("blocked")).toEqual(trial);
+    saveTrial("blocked", undefined);
+    expect(savedTrial("blocked")).toBeUndefined();
+    expect(savedCode("blocked", "")).toBe("print(1)");
   });
 });

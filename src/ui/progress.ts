@@ -1,8 +1,10 @@
 export type Progress = "en-cours" | "reussie";
 
 const progressKey = "pdp:progress";
+const lastLessonKey = "pdp:last-lesson";
 const codeKey = (id: string) => `pdp:code:${id}`;
-const memory = new Map<string, string>();
+const trialKey = (id: string) => `pdp:trial:${id}`;
+const memory = new Map<string, string | undefined>();
 
 function read(key: string) {
   if (memory.has(key)) return memory.get(key);
@@ -13,14 +15,16 @@ function read(key: string) {
   }
 }
 
-function write(key: string, value: string) {
+function write(key: string, value: string | undefined): boolean {
   try {
-    localStorage.setItem(key, value);
+    if (value === undefined) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
   } catch {
     memory.set(key, value);
-    return;
+    return false;
   }
   memory.delete(key);
+  return true;
 }
 
 function readProgress(): Record<string, Progress> {
@@ -41,7 +45,21 @@ export function progressFor(id: string) {
 export function markProgress(id: string, status: Progress) {
   const progress = readProgress();
   if (progress[id] === "reussie") return;
+  write(lastLessonKey, id);
   write(progressKey, JSON.stringify({ ...progress, [id]: status }));
+}
+
+export function courseProgress<T extends { id: string }>(lessons: readonly T[]) {
+  const states = readProgress();
+  const last = read(lastLessonKey);
+  const index = lessons.findIndex(({ id }) => id === last);
+  const done = lessons.filter(({ id }) => states[id] === "reussie").length;
+  // An old bookmark, a deleted lesson or success out of order must never strand a pupil.
+  const resume = lessons.find(({ id }) => id === last && states[id] === "en-cours")
+    ?? lessons.find(({ id }) => states[id] === "en-cours")
+    ?? lessons.slice(index + 1).find(({ id }) => !states[id])
+    ?? lessons.find(({ id }) => !states[id]);
+  return { states, done, resume };
 }
 
 export function savedCode(id: string, starter: string) {
@@ -49,5 +67,27 @@ export function savedCode(id: string, starter: string) {
 }
 
 export function saveCode(id: string, code: string) {
-  write(codeKey(id), code);
+  return write(codeKey(id), code);
+}
+
+export interface Trial {
+  kind: "example" | "solution";
+  code: string;
+  edited: boolean;
+}
+
+export function savedTrial(id: string): Trial | undefined {
+  try {
+    const trial = JSON.parse(read(trialKey(id)) ?? "null");
+    if ((trial?.kind === "example" || trial?.kind === "solution")
+        && typeof trial.code === "string" && typeof trial.edited === "boolean") {
+      return trial;
+    }
+  } catch {
+    // A corrupt experiment must not prevent opening the original draft.
+  }
+}
+
+export function saveTrial(id: string, trial: Trial | undefined) {
+  return write(trialKey(id), trial && JSON.stringify(trial));
 }
