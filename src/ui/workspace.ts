@@ -167,8 +167,9 @@ export function createWorkspace({ id, starter, onCheck, onChange }: WorkspaceOpt
 
   function focusScreen() {
     calculator.focus();
-    machinePane.scrollIntoView({ block: "nearest" });
-    if (matchMedia("(max-width: 899px)").matches) {
+    const compact = matchMedia("(max-width: 899px)").matches;
+    machinePane.scrollIntoView({ block: compact ? "start" : "nearest" });
+    if (compact) {
       calculator.revealControls();
       // CodeMirror measures the newly generated program on the next frame.
       requestAnimationFrame(() => requestAnimationFrame(() => {
