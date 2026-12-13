@@ -2,7 +2,7 @@ import { indentWithTab } from "@codemirror/commands";
 import { python } from "@codemirror/lang-python";
 import { indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { EditorState, StateEffect, StateField } from "@codemirror/state";
-import { Decoration, EditorView, keymap, lineNumbers, type DecorationSet } from "@codemirror/view";
+import { Decoration, EditorView, keymap, lineNumbers, placeholder, type DecorationSet } from "@codemirror/view";
 import { minimalSetup } from "codemirror";
 import { pythonHighlight } from "./highlight.ts";
 import { strings } from "./strings.ts";
@@ -31,6 +31,7 @@ export function createEditor(parent: HTMLElement, code: string, changed: (source
     extensions: [
       minimalSetup,
       lineNumbers(),
+      placeholder(strings.emptyEditor),
       EditorView.lineWrapping,
       python(),
       syntaxHighlighting(pythonHighlight),
@@ -38,7 +39,8 @@ export function createEditor(parent: HTMLElement, code: string, changed: (source
       keymap.of([indentWithTab]),
       EditorState.tabSize.of(4),
       EditorView.contentAttributes.of({
-        "aria-label": strings.editor, "aria-describedby": "editor-keys", spellcheck: "false", autocapitalize: "off",
+        "aria-label": strings.editor, "aria-placeholder": strings.emptyEditor, "aria-describedby": "editor-keys",
+        spellcheck: "false", autocapitalize: "off",
       }),
       errorHighlight,
       EditorView.updateListener.of((update) => {

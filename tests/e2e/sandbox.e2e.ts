@@ -17,7 +17,7 @@ test("the lighthouse and the three games are optional, editable sandbox examples
   await open(page);
   const editor = page.getByRole("textbox", { name: strings.editor });
   const shelf = page.getByRole("group", { name: strings.exampleList });
-  await expect(editor).toHaveText("");
+  await expect(editor.locator(".cm-placeholder")).toHaveText(strings.emptyEditor);
   await expect(shelf.getByRole("button")).toHaveCount(4);
   await shelf.getByRole("button", { name: strings.lighthouse }).click();
   await expect(editor).toContainText("lumiere = (248, 216, 112)");
@@ -29,7 +29,7 @@ test("the lighthouse and the three games are optional, editable sandbox examples
     await expect(page.getByRole("button", { name: strings.stop, exact: true })).toBeDisabled();
   }
   await page.getByRole("button", { name: strings.backToDraft }).click();
-  await expect(editor).toHaveText("");
+  await expect(editor.locator(".cm-placeholder")).toHaveText(strings.emptyEditor);
   expect(await page.evaluate(() => localStorage.getItem("pdp:progress"))).toBeNull();
 });
 
@@ -148,4 +148,34 @@ test("Visual baseline — drawing in the sandbox", async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot("drawing.png", { animations: "disabled" });
+});
+
+test("reopen a local file as an unexecuted trial and return to the original draft", async ({ page }) => {
+  await open(page);
+  const editor = page.getByRole("textbox", { name: strings.editor });
+  await editor.click();
+  await page.keyboard.insertText("print('avant')");
+  const openFile = page.getByRole("button", { name: strings.openFile });
+  const choose = page.waitForEvent("filechooser");
+  await openFile.click();
+  await (await choose).setFiles({ name: "no.py", mimeType: "text/plain", buffer: Buffer.from([0, 7]) });
+  await expect(page.getByText(strings.unreadableFile)).toBeVisible();
+  await expect(editor).toContainText("print('avant')");
+  const input = page.locator('input[type="file"]');
+  const file = { name: "poche.py", mimeType: "text/x-python", buffer: Buffer.from("print('été')\r\n") };
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await input.setInputFiles(file);
+  await expect(editor).toContainText("print('avant')");
+  page.once("dialog", (dialog) => dialog.accept());
+  await input.setInputFiles(file);
+  await expect(page.getByText(strings.readFileFirst)).toBeVisible();
+  await expect(editor).toContainText("print('été')");
+  await expect(page.getByRole("log")).toHaveText(strings.consoleEmpty);
+  await page.reload();
+  await expect(page.locator(".trial-bar")).toContainText(strings.file);
+  await expect(page.getByRole("log")).toHaveText(strings.consoleEmpty);
+  await page.getByRole("button", { name: strings.run, exact: true }).click();
+  await expect(page.getByRole("log")).toContainText("été");
+  await page.getByRole("button", { name: strings.backToDraft }).click();
+  await expect(editor).toContainText("print('avant')");
 });

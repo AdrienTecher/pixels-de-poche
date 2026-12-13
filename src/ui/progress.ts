@@ -83,7 +83,7 @@ export function saveDrawing(pattern: string) {
 }
 
 export interface Trial {
-  kind: "example" | "solution" | "drawing";
+  kind: "example" | "solution" | "drawing" | "file";
   code: string;
   edited: boolean;
 }
@@ -91,7 +91,7 @@ export interface Trial {
 export function savedTrial(id: string): Trial | undefined {
   try {
     const trial = JSON.parse(read(trialKey(id)) ?? "null");
-    if ((trial?.kind === "example" || trial?.kind === "solution" || trial?.kind === "drawing")
+    if ((trial?.kind === "example" || trial?.kind === "solution" || trial?.kind === "drawing" || trial?.kind === "file")
         && typeof trial.code === "string" && typeof trial.edited === "boolean") {
       return trial;
     }

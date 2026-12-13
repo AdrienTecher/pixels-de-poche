@@ -295,6 +295,7 @@
 .lesson-tools .cm-scroller { max-height: max(175px, min(62dvh, 100dvh - 16rem)); }
 .editor-mount .cm-editor.cm-focused { outline: var(--focus-ring); outline-offset: -2px; }
 .editor-mount .cm-content:focus { outline: none; }
+.editor-mount .cm-placeholder { color: var(--ink-2); font-family: var(--font-prose); font-size: 1rem; }
 .editor-mount .cm-gutters { background: var(--raised-paper); color: var(--ink-2); border-color: var(--rule); }
 .editor-mount .cm-gutterElement { padding-inline: 0.48rem; }
 .editor-mount .cm-content { padding-block-start: 0.65rem; }

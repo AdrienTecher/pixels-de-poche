@@ -124,7 +124,8 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
     }
     if (trial?.edited && !window.confirm(strings.discardTrial)) return false;
     if (!trial && kind !== "solution" && editor.code !== starter) {
-      if (!window.confirm(kind === "drawing" ? strings.confirmDrawing : strings.confirmSnippet)) return false;
+      const prompts = { drawing: strings.confirmDrawing, example: strings.confirmSnippet, file: strings.confirmFile };
+      if (!window.confirm(prompts[kind])) return false;
     }
     openDraft({ kind, code, edited: false });
     return true;
@@ -206,6 +207,9 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
     loadSolution(solution: string) { tryCode(solution, "solution"); },
     trySnippet(code: string) { tryCode(code, "example"); },
     tryDrawing(code: string) { return tryCode(code, "drawing"); },
+    tryFile(code: string) {
+      if (tryCode(code, "file")) feedback.textContent = strings.readFileFirst;
+    },
     run() { execute({ focusScreen: true }); },
     dispose() {
       listeners.abort();

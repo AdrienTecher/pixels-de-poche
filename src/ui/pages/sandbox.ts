@@ -4,6 +4,7 @@ import lighthouseArt from "../demo-frame.png";
 import lighthouse from "../demo.py?raw";
 import { button, element } from "../dom.ts";
 import { createDrawingStudio } from "../drawing-studio.ts";
+import { createFilePicker } from "../open-file.ts";
 import { createPanelNav } from "../panel-nav.ts";
 import { routes } from "../router.ts";
 import { strings } from "../strings.ts";
@@ -42,9 +43,12 @@ export function sandboxPage(lessons: CatalogEntry[]) {
   const title = element("div");
   title.append(element("h1", "", strings.sandbox), element("p", "", strings.sandboxIntro));
   const studio = createDrawingStudio(workspace);
-  heading.append(title, studio.open);
+  const file = createFilePicker(workspace.tryFile);
+  const actions = element("div", "sandbox-actions");
+  actions.append(studio.open, file.control, file.input);
+  heading.append(title, actions);
   layout.append(workspace.editorPane, workspace.machinePane);
-  node.append(heading, examples(lessons, workspace.trySnippet), panelNav.node, layout, studio.dialog);
+  node.append(heading, file.feedback, examples(lessons, workspace.trySnippet), panelNav.node, layout, studio.dialog);
   const snippet = takeDeviceSnippet();
   if (snippet !== undefined) queueMicrotask(() => workspace.trySnippet(snippet));
   return {
