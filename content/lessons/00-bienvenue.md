@@ -41,7 +41,7 @@ Pour trouver `x`, compte les colonnes vers la droite, de 0 à 319. Pour trouver 
 
 ## Allumer un pixel
 
-Appuie sur **Exécuter** dans l’éditeur. Cherche le point rouge au centre de l’écran. Un seul pixel, c’est minuscule !
+Appuie sur **Exécuter** dans l’éditeur. Cherche le point rouge au centre de l’écran. Il n’occupe qu’une case sur les 71 040 de l’écran !
 
 Pour le voir à la loupe, passe la souris sur l’écran ou garde le doigt posé dessus. À l’arrêt, les flèches déplacent la loupe d’un pixel. **Repère** affiche ou masque la grille.
 

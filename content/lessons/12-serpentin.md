@@ -8,7 +8,7 @@ game:
 prediction:
   question: "La tête est en (4, 4) et avance vers la droite. Tu appuies sur la flèche du haut avant le prochain pas. Où arrive la tête ?"
   options:
-    - { label: "(5, 4)", feedback: "C’est la case que la tête atteindrait en continuant tout droit." }
+    - { label: "(5, 4)", feedback: "La tête irait en (5, 4) si elle continuait tout droit. Quand elle monte, quelle coordonnée change ?" }
     - { label: "(4, 3)", correct: true, feedback: "Pour monter, tu gardes la colonne 4 et tu enlèves 1 au numéro de ligne." }
     - { label: "(4, 5)", feedback: "Ajouter 1 à la ligne fait descendre la tête." }
 hint: "Le nombre de graines mangées décide de la couleur suivante. Utilise ce même nombre avant de l’augmenter pour attribuer les points."
