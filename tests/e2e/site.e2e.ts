@@ -409,7 +409,7 @@ test.describe("without cross-origin isolation", () => {
   test("Visual baseline — home", async ({ page }) => {
     await page.goto("./");
     await page.evaluate(() => document.fonts.ready);
-    await expect.poll(() => pixel(page, 0, 0)).toEqual([40, 48, 120, 255]);
+    await expect(page.locator(".game-cover")).toHaveJSProperty("naturalWidth", 256);
     await expect(page).toHaveScreenshot("home.png", { animations: "disabled" });
   });
 

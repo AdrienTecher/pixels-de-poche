@@ -20,7 +20,7 @@ export function lessonPage(lesson: RenderedLesson, lessons: RenderedLesson[]) {
   const next = lessons[index + 1];
   const navigation = element("nav", "lesson-nav");
   navigation.setAttribute("aria-label", strings.course);
-  navigation.append(link(strings.backToCourse, routes.home, "back-to-course"));
+  navigation.append(link(strings.backToCourse, routes.course, "back-to-course"));
   if (previous) navigation.append(link(strings.previous, routes.lesson(previous.id), "button button-small"));
   if (next) navigation.append(link(strings.next, routes.lesson(next.id), "button button-small"));
   heading.append(title, navigation);

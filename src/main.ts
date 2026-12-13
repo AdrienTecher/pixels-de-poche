@@ -13,6 +13,7 @@ import { currentRoute, routes } from "./ui/router.ts";
 import { strings } from "./ui/strings.ts";
 import "./ui/styles/tokens.css";
 import "./ui/styles/site.css";
+import "./ui/styles/home.css";
 import "./ui/styles/workspace.css";
 
 interface Page {
@@ -22,7 +23,7 @@ interface Page {
 
 function missingPage(): Page {
   const node = element("section", "device-page");
-  node.append(element("h1", "", strings.missingPage), link(strings.backToCourse, routes.home));
+  node.append(element("h1", "", strings.missingPage), link(strings.backToCourse, routes.course));
   return { node };
 }
 
@@ -75,7 +76,11 @@ if (app) {
     const heading = main.querySelector("h1");
     const title = heading?.textContent;
     document.title = title && title !== strings.site ? `${title} · ${strings.site}` : strings.site;
-    if (focus) {
+    if (location.hash === routes.course) {
+      const course = main.querySelector<HTMLElement>("#parcours");
+      course?.focus({ preventScroll: true });
+      course?.scrollIntoView();
+    } else if (focus) {
       window.scrollTo(0, 0);
       if (heading) {
         heading.tabIndex = -1;

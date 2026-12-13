@@ -4,6 +4,7 @@ export type Route =
 
 export const routes = {
   home: "#/",
+  course: "#parcours",
   sandbox: "#/bac-a-sable",
   device: "#/sur-ta-calculatrice",
   lesson: (id: string) => `#/lecon/${id}`,
@@ -12,6 +13,7 @@ export const routes = {
 export function currentRoute(hash: string): Route {
   switch (hash) {
     case "":
+    case routes.course:
     case routes.home: return { kind: "home" };
     case routes.sandbox: return { kind: "sandbox" };
     case routes.device: return { kind: "device" };

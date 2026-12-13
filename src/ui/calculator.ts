@@ -2,7 +2,6 @@ import {
   KEYS, SCREEN_HEIGHT, SCREEN_WIDTH,
   type KeyCode, type Result, type Runtime, type RuntimeUnavailable,
 } from "../runtime/index.ts";
-import demoFrame from "./demo-frame.png";
 import { button, element } from "./dom.ts";
 import { createLoupe } from "./loupe.ts";
 import { strings } from "./strings.ts";
@@ -17,7 +16,7 @@ const directions = new Map<string, [number, number]>([
   ["ArrowLeft", [-1, 0]], ["ArrowUp", [0, -1]], ["ArrowDown", [0, 1]], ["ArrowRight", [1, 0]],
 ]);
 
-export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, demo = false) {
+export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, playing = false) {
   const runtime = result.ok ? result.value : undefined;
   const node = element("section", "calculator");
   node.setAttribute("aria-label", strings.screen);
@@ -27,7 +26,7 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, de
   screen.height = SCREEN_HEIGHT;
   screen.tabIndex = 0;
   screen.setAttribute("aria-label", strings.screen);
-  const instructions = element("p", "key-legend", strings.screenKeys.join(" "));
+  const instructions = element("p", "key-legend", playing ? strings.gameKeys : strings.screenKeys.join(" "));
   instructions.id = "screen-keys";
   screen.setAttribute("aria-describedby", instructions.id);
   bezel.append(screen);
@@ -37,11 +36,11 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, de
   const frame = new ImageData(SCREEN_WIDTH, SCREEN_HEIGHT);
   frame.data.fill(255);
   context?.putImageData(frame, 0, 0);
-  const loupe = createLoupe(screen, bezel, frame);
+  const loupe = playing ? undefined : createLoupe(screen, bezel, frame);
   const scan = element("span", "screen-scan");
   scan.setAttribute("aria-hidden", "true");
   bezel.append(scan);
-  if (!result.ok && !demo) {
+  if (!result.ok) {
     const notice = element("div", "screen-notice");
     const preparing = result.error === "not-isolated" && document.documentElement.dataset.isolationReload === "pending";
     const reason = preparing ? "preparing" : result.error;
@@ -57,7 +56,6 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, de
 
   let raf = 0;
   let generation: number | undefined;
-  let disposed = false;
   function paint() {
     if (!runtime) return;
     const updated = runtime.readFrame();
@@ -65,32 +63,25 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, de
       generation = updated.generation;
       frame.data.set(updated.pixels);
       context?.putImageData(frame, 0, 0);
-      loupe.refresh();
+      loupe?.refresh();
     }
     raf = requestAnimationFrame(paint);
   }
   if (runtime) raf = requestAnimationFrame(paint);
 
-  function showStill() {
-    const image = new Image();
-    image.onload = () => {
-      if (disposed || !context || runtime?.running) return;
-      context.drawImage(image, 0, 0);
-      frame.data.set(context.getImageData(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT).data);
-      loupe.refresh();
-    };
-    image.src = demoFrame;
+  if (loupe) {
+    const footer = element("div", "screen-footer");
+    footer.append(loupe.readout, element("span", "screen-dimensions", strings.dimensions));
+    node.append(footer);
   }
 
-  const footer = element("div", "screen-footer");
-  footer.append(loupe.readout, element("span", "screen-dimensions", strings.dimensions));
   const pad = element("div", "keypad");
   pad.setAttribute("role", "group");
   pad.setAttribute("aria-label", strings.pad);
   const arrows = element("div", "d-pad");
   const actionKeys = element("div", "action-keys");
   pad.append(arrows, actionKeys);
-  node.append(footer, pad, instructions);
+  node.append(pad, instructions);
 
   const held = new Map<string, readonly KeyCode[]>();
   const pads = new Map<KeyCode, HTMLButtonElement>();
@@ -190,7 +181,7 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, de
     event.preventDefault();
     press(`keyboard:${event.key}`, keys);
     const direction = directions.get(event.key);
-    if (!runtime?.running && direction) loupe.move(...direction);
+    if (!runtime?.running && direction) loupe?.move(...direction);
   });
   screen.addEventListener("keyup", (event) => {
     release(`keyboard:${event.key}`);
@@ -202,7 +193,6 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, de
   return {
     node,
     focus() { screen.focus(); },
-    showStill,
     sweep() {
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       scan.getAnimations().forEach((animation) => animation.cancel());
@@ -212,10 +202,9 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, de
       ], 180);
     },
     dispose() {
-      disposed = true;
       cancelAnimationFrame(raf);
       listeners.abort();
-      loupe.dispose();
+      loupe?.dispose();
       releaseAll();
     },
   };
