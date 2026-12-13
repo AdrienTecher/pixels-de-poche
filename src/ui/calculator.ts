@@ -37,6 +37,12 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, { 
   frame.data.fill(255);
   context?.putImageData(frame, 0, 0);
   const loupe = playing ? undefined : createLoupe(screen, bezel, frame, grid && result.ok);
+  const starting = playing ? element("div", "game-starting", strings.startingGame) : undefined;
+  if (starting) {
+    starting.hidden = true;
+    starting.setAttribute("role", "status");
+    bezel.append(starting);
+  }
   const scan = element("span", "screen-scan");
   scan.setAttribute("aria-hidden", "true");
   bezel.append(scan);
@@ -56,9 +62,13 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, { 
 
   let raf = 0;
   let generation: number | undefined;
+  let firstGeneration: number | undefined;
   function paint() {
     if (!runtime) return;
     const updated = runtime.readFrame();
+    if (starting && !starting.hidden && (!runtime.running || updated.generation !== firstGeneration)) {
+      starting.hidden = true;
+    }
     if (generation !== updated.generation) {
       generation = updated.generation;
       frame.data.set(updated.pixels);
@@ -84,6 +94,7 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, { 
   node.append(pad, instructions);
 
   const held = new Map<string, readonly KeyCode[]>();
+  const since = new Map<string, number>();
   const pads = new Map<KeyCode, HTMLButtonElement>();
   const pulses = new Map<KeyCode, number>();
   const listeners = new AbortController();
@@ -98,6 +109,7 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, { 
   function press(source: string, keys: readonly KeyCode[]) {
     if (held.has(source)) return;
     held.set(source, keys);
+    if (playing && !source.startsWith("click:")) since.set(source, performance.now());
     keys.forEach(updateKey);
     if (!runtime?.running && !source.startsWith("keyboard:")) {
       for (const [arrow, delta] of directions) {
@@ -106,15 +118,34 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, { 
     }
   }
 
-  function release(source: string) {
+  function pulse(code: KeyCode, ms: number) {
+    const source = `click:${code}`;
+    press(source, [code]);
+    clearTimeout(pulses.get(code));
+    pulses.set(code, window.setTimeout(() => {
+      pulses.delete(code);
+      release(source);
+    }, ms));
+  }
+
+  function release(source: string, tapped = false) {
     const keys = held.get(source);
     if (keys === undefined) return;
+    // The slowest of the three games polls at 60 ms. Latch a quick tap for
+    // one tick in the arcade only. Leaving a key or losing focus cancels it.
+    const start = since.get(source);
+    if (tapped && start !== undefined && runtime?.running) {
+      const duration = 75 - (performance.now() - start);
+      if (duration > 0) keys.forEach((code) => { if (code !== KEYS.KEY_BACK) pulse(code, duration); });
+    }
+    since.delete(source);
     held.delete(source);
     keys.forEach(updateKey);
   }
 
   function releaseAll() {
     held.clear();
+    since.clear();
     for (const timeout of pulses.values()) clearTimeout(timeout);
     pulses.clear();
     for (const key of pads.values()) key.classList.remove("held");
@@ -127,7 +158,7 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, { 
     key.type = "button";
     key.setAttribute("aria-label", name);
     pads.set(code, key);
-    const endPointer = (event: PointerEvent) => release(`pointer:${event.pointerId}`);
+    const endPointer = (event: PointerEvent) => release(`pointer:${event.pointerId}`, event.type === "pointerup");
     key.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       event.preventDefault();
@@ -152,7 +183,7 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, { 
     key.addEventListener("keyup", (event) => {
       if (event.key !== " " && event.key !== "Enter") return;
       event.preventDefault();
-      release(keySource(event));
+      release(keySource(event), true);
     });
     key.addEventListener("blur", () => {
       release(`pad:${code}: `);
@@ -160,13 +191,7 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, { 
     });
     key.addEventListener("click", (event) => {
       if (event.detail !== 0) return;
-      const source = `click:${code}`;
-      press(source, [code]);
-      clearTimeout(pulses.get(code));
-      pulses.set(code, window.setTimeout(() => {
-        pulses.delete(code);
-        release(source);
-      }, 120));
+      pulse(code, 120);
     });
     parent.append(key);
   }
@@ -195,7 +220,7 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, { 
     if (!runtime?.running && direction) loupe?.move(...direction);
   });
   screen.addEventListener("keyup", (event) => {
-    release(`keyboard:${event.key}`);
+    release(`keyboard:${event.key}`, true);
   });
   screen.addEventListener("blur", releaseAll);
   window.addEventListener("blur", releaseAll, options);
@@ -213,6 +238,10 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, { 
     },
     sweep() {
       if (!raf) raf = requestAnimationFrame(paint);
+      if (starting && runtime) {
+        firstGeneration = runtime.readFrame().generation;
+        starting.hidden = !runtime.running;
+      }
       loupe?.hide();
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       scan.getAnimations().forEach((animation) => animation.cancel());

@@ -18,6 +18,7 @@ export const strings = {
   play: "Jouer",
   playTitle: (title: string) => `Jouer à ${title}`,
   replay: "Relancer le jeu",
+  startingGame: "Python prépare le jeu…",
   buildGame: "Programmer ce jeu",
   gameKeys: "Joue avec les flèches du clavier ou de l’écran. En fin de partie, appuie sur OK pour rejouer.",
   gameStopped: "Jeu arrêté.",

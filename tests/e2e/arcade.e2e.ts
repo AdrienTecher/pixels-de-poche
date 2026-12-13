@@ -72,3 +72,26 @@ test("the course resumes and offers the sandbox only after all lessons are compl
   await page.getByRole("link", { name: strings.create, exact: true }).click();
   await expect(page).toHaveURL(/bac-a-sable$/);
 });
+
+test("a landscape phone keeps all controls in view and catches a short tap", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "Uses a touch viewport.");
+  await page.setViewportSize({ width: 568, height: 320 });
+  await openHome(page);
+  await page.locator(".game-play").tap();
+  const dialog = page.getByRole("dialog");
+  await expect.poll(() => pixel(page, 140, 189), { timeout: 10_000 }).toEqual([0, 0, 255, 255]);
+  await expect(dialog.locator(".game-starting")).toBeHidden();
+  await expect(dialog.locator("canvas.screen")).toBeInViewport({ ratio: 1 });
+  for (const key of await dialog.locator(".pad-key").all()) {
+    await expect(key).toBeInViewport({ ratio: 1 });
+    expect((await key.boundingBox())?.width).toBeGreaterThanOrEqual(44);
+  }
+  await dialog.getByRole("button", { name: strings.right, exact: true }).tap();
+  await expect.poll(() => pixel(page, 140, 189)).toEqual([255, 255, 255, 255]);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(dialog.locator(".game-actions")).toBeInViewport({ ratio: 1 });
+  await dialog.getByRole("button", { name: strings.backKey }).tap();
+  await expect(dialog.locator(".game-status")).toHaveText(strings.gameStopped);
+  await dialog.getByRole("button", { name: strings.replay }).tap();
+  await expect.poll(() => pixel(page, 140, 189)).toEqual([0, 0, 255, 255]);
+});

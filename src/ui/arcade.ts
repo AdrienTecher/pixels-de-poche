@@ -39,8 +39,8 @@ function play(project: Project, dialog: HTMLDialogElement) {
     result.value.stop();
     status.textContent = "";
     calculator.focus();
-    calculator.sweep();
     result.value.run(game.code);
+    calculator.sweep();
   }
 
   if (result.ok) {
