@@ -259,11 +259,13 @@ test("reopen a local file as an unexecuted trial and return to the original draf
   await expect(editor).toContainText("print('avant')");
   const input = page.locator('input[type="file"]');
   const file = { name: "poche.py", mimeType: "text/x-python", buffer: Buffer.from("print('été')\r\n") };
-  page.once("dialog", (dialog) => dialog.dismiss());
+  const dismissed = page.waitForEvent("dialog").then((dialog) => dialog.dismiss());
   await input.setInputFiles(file);
+  await dismissed;
   await expect(editor).toContainText("print('avant')");
-  page.once("dialog", (dialog) => dialog.accept());
+  const accepted = page.waitForEvent("dialog").then((dialog) => dialog.accept());
   await input.setInputFiles(file);
+  await accepted;
   await expect(page.getByText(strings.readFileFirst)).toBeVisible();
   await expect(editor).toContainText("print('été')");
   await expect(page.getByRole("log")).toHaveText(strings.consoleEmpty);

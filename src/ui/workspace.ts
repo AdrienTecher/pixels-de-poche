@@ -168,7 +168,13 @@ export function createWorkspace({ id, starter, onCheck, onChange }: WorkspaceOpt
   function focusScreen() {
     calculator.focus();
     machinePane.scrollIntoView({ block: "nearest" });
-    if (matchMedia("(max-width: 899px)").matches) calculator.revealControls();
+    if (matchMedia("(max-width: 899px)").matches) {
+      calculator.revealControls();
+      // CodeMirror measures the newly generated program on the next frame.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        calculator.revealControls();
+      }));
+    }
   }
 
   function execute({ check, focusScreen: show, model }: { check?: string; focusScreen?: boolean; model?: string } = {}) {
