@@ -116,6 +116,8 @@ function diagram(id: string) {
       return times(3, (i) => {
         const x = 69 + i * 81;
         return block(x - 9, 14, 18, 18, i === 1 ? "#724020" : "#ff8722")
+          + block(x - 7, 21, 14, 4, i === 1 ? white : ink)
+          + (i === 1 ? "" : block(x - 2, 16, 4, 14, ink))
           + block(x, 10, 7, 4, mint) + label(x, 54, i === 1 ? "Évité" : "Pris")
           + reveal(label(x, 78, i === 1 ? "0" : "+1", mint));
       });

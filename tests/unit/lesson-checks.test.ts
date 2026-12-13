@@ -87,6 +87,29 @@ const harvest = loadLesson("11-cueillette");
 const snake = loadLesson("12-serpentin");
 const bricks = loadLesson("13-rebonds");
 
+describe("recognising a game piece by its shape", () => {
+  it("draws a plus on the first ripe fruit and a minus on the next fruit", async () => {
+    for (const [ms, sign] of [[20, "plus"], [1110, "minus"]] as const) {
+      const { check } = await play(harvest.game!.code, { seed: 1234, ms, keys: [] }, [
+        "centre = get_pixel(x + 6, y + 6)",
+        "assert centre != get_pixel(x, y)",
+        "assert centre == get_pixel(x + 2, y + 6)",
+        `assert centre ${sign === "plus" ? "==" : "!="} get_pixel(x + 6, y + 2)`,
+      ].join("\n"));
+      expect(check).toMatchObject({ passed: true });
+    }
+  });
+
+  it("marks the one-point seed with a dot and the three-point seed with three strokes", async () => {
+    for (const [ms, row, pattern] of [[100, 4, "....#######...."], [545, 2, "..###.###.###.."]] as const) {
+      const { frame } = await play(snake.solution, { ...snake.golden, ms });
+      const pixels = Array.from({ length: 15 }, (_, i) =>
+        frame.getPixel565(32 + 7 * 16 + i, 40 + row * 16 + 7) === 0 ? "#" : ".");
+      expect(pixels.join("")).toBe(pattern);
+    }
+  });
+});
+
 describe("replaying the three games", () => {
   it.each([
     { lesson: harvest, x: 75, y: 100 },
@@ -120,7 +143,7 @@ describe("replaying the three games", () => {
 
 describe("projects assembled from the lesson steps", () => {
   it.each([
-    { lesson: harvest, drawing: "panier = 136", helper: "prise", demo: "fill_rect(136", game: "while True:", imports: ["from random import *"], colors: [] },
+    { lesson: harvest, drawing: "panier = 136", helper: "prise", demo: "fill_rect(136", game: "def fruit", imports: ["from random import *"], colors: [] },
     { lesson: snake, drawing: "corps = ", helper: "direction", demo: "dx, dy = 1, 0", game: "def graine_libre", imports: ["from random import *"], colors: ["blanc", "fond"] },
     { lesson: bricks, drawing: "briques = mur(1)", helper: "impact", demo: "fill_rect(18", game: "def retire", imports: ["from ion import *", "from time import *"], colors: ["blanc"] },
   ])("runs each step of $lesson.id", async ({ lesson, drawing, helper, demo, game, imports, colors }) => {

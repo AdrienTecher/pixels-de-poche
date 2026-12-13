@@ -4,7 +4,7 @@ summary: "Déplace un panier, attrape les fruits mûrs et laisse tomber les frui
 kind: projet
 game:
   title: La cueillette
-  instructions: "Déplace le panier avec les flèches gauche et droite. Attrape les fruits orange et évite les bruns."
+  instructions: "Avec les flèches gauche et droite, attrape les fruits marqués « + » et évite les « − »."
 prediction:
   question: "Tu attrapes deux fruits mûrs et laisses tomber un fruit brun entre les deux. Tu avais trois vies. Quel est le résultat ?"
   options:
@@ -21,6 +21,11 @@ starter: |
   blanc = color(255, 255, 255)
   bleu = color(0, 0, 255)
 
+  def dessine_panier(panier):
+      fill_rect(panier, 188, 48, 12, bleu)
+      for i in range(5):
+          fill_rect(panier + 4 + 9 * i, 192, 4, 6, color(100, 200, 255))
+
   def deplace(panier):
       if keydown(KEY_LEFT):
           return max(0, panier - 7)
@@ -29,13 +34,13 @@ starter: |
       return panier
 
   panier = 136
-  fill_rect(panier, 188, 48, 12, bleu)
+  dessine_panier(panier)
   while True:
       nx = deplace(panier)
       if nx != panier:
           fill_rect(panier, 188, 48, 12, blanc)
           panier = nx
-          fill_rect(panier, 188, 48, 12, bleu)
+          dessine_panier(panier)
       sleep(0.06)
 solution: |
   from kandinsky import *
@@ -45,8 +50,11 @@ solution: |
 
   blanc = color(255, 255, 255)
   bleu = color(0, 0, 255)
-  orange = color(255, 130, 0)
-  brun = color(110, 75, 35)
+
+  def dessine_panier(panier):
+      fill_rect(panier, 188, 48, 12, bleu)
+      for i in range(5):
+          fill_rect(panier + 4 + 9 * i, 192, 4, 6, color(100, 200, 255))
 
   def deplace(panier):
       if keydown(KEY_LEFT):
@@ -58,6 +66,16 @@ solution: |
   def prise(x, y, panier):
       return x < panier + 48 and panier < x + 14 and y < 200 and 188 < y + 14
 
+  def fruit(x, y, pourri):
+      if pourri:
+          fill_rect(x, y, 14, 14, color(110, 75, 35))
+          fill_rect(x + 2, y + 5, 10, 4, blanc)
+      else:
+          fill_rect(x, y, 14, 14, color(255, 130, 0))
+          encre = color(24, 24, 56)
+          fill_rect(x + 2, y + 5, 10, 4, encre)
+          fill_rect(x + 5, y + 2, 4, 10, encre)
+
   def tableau(score, vies):
       draw_string("Score : " + str(score) + "   ", 10, 4)
       draw_string("Vies : " + str(vies) + "   ", 190, 4)
@@ -68,15 +86,14 @@ solution: |
       score, vies, tour, serie = 0, 3, 0, 0
       pourri = False
       tableau(score, vies)
-      fill_rect(panier, 188, 48, 12, bleu)
-      fill_rect(x, y, 14, 14, orange)
+      dessine_panier(panier)
       while vies > 0:
           fill_rect(x, y, 14, 14, blanc)
           nx = deplace(panier)
           if nx != panier:
               fill_rect(panier, 188, 48, 12, blanc)
               panier = nx
-              fill_rect(panier, 188, 48, 12, bleu)
+              dessine_panier(panier)
           y = y + 8
           attrape = prise(x, y, panier)
           if attrape or y > 208:
@@ -94,10 +111,7 @@ solution: |
               x = randint(max(0, panier - 126), min(306, panier + 126))
               y = 32
               pourri = tour % 3 == 1
-          couleur = orange
-          if pourri:
-              couleur = brun
-          fill_rect(x, y, 14, 14, couleur)
+          fruit(x, y, pourri)
           sleep(0.06)
 
       draw_string("OK pour rejouer", 75, 100)
@@ -115,11 +129,13 @@ golden:
   seed: 11
 ---
 
-Tu vas faire une cueillette avec les flèches. Attrape les fruits orange et évite les bruns. Un fruit mûr manqué ou un fruit pourri attrapé coûte une vie. Tu commences avec trois vies.
+Tu vas faire une cueillette avec les flèches. Attrape les fruits orange marqués « + » et évite les fruits bruns marqués « − ». Un fruit mûr manqué ou un fruit pourri attrapé coûte une vie. Tu commences avec trois vies.
 
 ## 1. Prépare le panier
 
-Essaie le code de départ. La fonction `deplace` reçoit la position du panier et renvoie la suivante. Avec la flèche de gauche, elle retire 7 pixels en s’arrêtant à 0. Avec celle de droite, elle ajoute 7 jusqu’à 272. Le panier fait 48 pixels de large, d’où cette limite. Sans flèche, la position reste la même. La boucle garde le panier à la hauteur 188. Remplace les deux 7 dans `deplace` par des 4 pour essayer un panier plus lent. Remets ensuite les valeurs de départ.
+Essaie le code de départ. La boucle de `dessine_panier` trace cinq brins clairs sur le panier. Passe de cinq à trois pour les compter. Remets la valeur de départ.
+
+La fonction `deplace` reçoit la position du panier et renvoie la suivante. Avec la flèche de gauche, elle retire 7 pixels en s’arrêtant à 0. Avec celle de droite, elle ajoute 7 jusqu’à 272. Le panier fait 48 pixels de large, d’où cette limite. Sans flèche, la position reste la même. La boucle garde le panier à la hauteur 188. Remplace les deux 7 dans `deplace` par des 4 pour essayer un panier plus lent. Remets ensuite les valeurs de départ.
 
 ## 2. Vérifie une prise
 
@@ -138,7 +154,7 @@ draw_string(str(prise(153, 179, 136)), 10, 45)
 
 ## 3. Lance une partie
 
-Garde `deplace` dans l’éditeur et insère `prise` avant la boucle de jeu. Ajoute `from random import *` aux imports. Garde aussi le blanc et le bleu déjà définis. Remplace tout ce qui suit les fonctions par la partie ci-dessous. Le bloc contient ces mêmes fonctions pour que tu puisses l’essayer seul.
+Garde les deux fonctions du panier et insère `prise` à leur suite. Ajoute `from random import *` aux imports. Garde aussi le blanc et le bleu déjà définis. Ajoute la fonction `fruit` et remplace l’ancienne boucle par celle du jeu. Le bloc contient ces mêmes fonctions pour que tu puisses l’essayer seul.
 
 ```python jeu
 from kandinsky import *
@@ -148,6 +164,11 @@ from time import *
 
 blanc = color(255, 255, 255)
 bleu = color(0, 0, 255)
+
+def dessine_panier(panier):
+    fill_rect(panier, 188, 48, 12, bleu)
+    for i in range(5):
+        fill_rect(panier + 4 + 9 * i, 192, 4, 6, color(100, 200, 255))
 
 def deplace(panier):
     if keydown(KEY_LEFT):
@@ -159,12 +180,22 @@ def deplace(panier):
 def prise(x, y, panier):
     return x < panier + 48 and panier < x + 14 and y < 200 and 188 < y + 14
 
+def fruit(x, y, pourri):
+    if pourri:
+        fill_rect(x, y, 14, 14, color(110, 75, 35))
+        fill_rect(x + 2, y + 5, 10, 4, blanc)
+    else:
+        fill_rect(x, y, 14, 14, color(255, 130, 0))
+        encre = color(24, 24, 56)
+        fill_rect(x + 2, y + 5, 10, 4, encre)
+        fill_rect(x + 5, y + 2, 4, 10, encre)
+
 while True:
     fill_rect(0, 0, 320, 222, blanc)
     panier, x, y = 136, 153, 32
     score, vies, tour = 0, 3, 0
     pourri = False
-    fill_rect(panier, 188, 48, 12, bleu)
+    dessine_panier(panier)
     draw_string("Score : 0", 10, 4)
     draw_string("Vies : 3", 190, 4)
     while vies > 0:
@@ -173,7 +204,7 @@ while True:
         if nx != panier:
             fill_rect(panier, 188, 48, 12, blanc)
             panier = nx
-            fill_rect(panier, 188, 48, 12, bleu)
+            dessine_panier(panier)
         y = y + 8
         attrape = prise(x, y, panier)
         if attrape or y > 208:
@@ -187,10 +218,7 @@ while True:
             pourri = tour % 3 == 1
             draw_string("Score : " + str(score), 10, 4)
             draw_string("Vies : " + str(vies), 190, 4)
-        couleur = color(255, 130, 0)
-        if pourri:
-            couleur = color(110, 75, 35)
-        fill_rect(x, y, 14, 14, couleur)
+        fruit(x, y, pourri)
         sleep(0.06)
     draw_string("OK pour rejouer", 75, 100)
     while keydown(KEY_OK):
@@ -198,6 +226,8 @@ while True:
     while not keydown(KEY_OK):
         sleep(0.05)
 ```
+
+Dans `fruit`, un rectangle blanc forme le signe moins. Pour le signe plus, deux rectangles se croisent au centre du fruit. Tu peux ainsi choisir les fruits même si tu distingues mal leurs couleurs.
 
 À chaque tour de la boucle, efface le fruit et calcule le déplacement du panier. Descends ensuite le fruit de 8 pixels. Quand tu l’attrapes ou qu’il dépasse 208, décide du résultat avant de préparer le suivant. Une prise mûre donne un point. Dans l’autre branche, `attrape` désigne une prise pourrie et `not pourri` désigne un fruit mûr manqué. Si rien de cela n’arrive, le fruit brun est tombé sans dommage.
 

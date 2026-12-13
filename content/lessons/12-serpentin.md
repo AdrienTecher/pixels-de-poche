@@ -4,7 +4,7 @@ summary: "Guide un serpent de case en case. Fais-le grandir sans heurter les bor
 kind: projet
 game:
   title: Serpentin
-  instructions: "Tourne avec les flèches pour manger les graines rouges. Évite les bords et ta queue."
+  instructions: "Tourne avec les flèches pour manger les graines au point noir. Évite les bords et ta queue."
 prediction:
   question: "La tête est en (4, 4) et avance vers la droite. Tu appuies sur la flèche du haut avant le prochain pas. Où arrive la tête ?"
   options:
@@ -21,7 +21,10 @@ starter: |
 
   def case(position, couleur):
       x, y = position
-      fill_rect(32 + x * 16, 40 + y * 16, 15, 15, couleur)
+      gauche, haut = 32 + x * 16, 40 + y * 16
+      fill_rect(gauche, haut, 15, 15, couleur)
+      if couleur == rouge:
+          fill_rect(gauche + 4, haut + 4, 7, 7, color(0, 0, 0))
 
   corps = [(4, 4), (3, 4), (2, 4)]
   for position in corps:
@@ -41,7 +44,13 @@ solution: |
 
   def case(position, couleur):
       x, y = position
-      fill_rect(32 + x * 16, 40 + y * 16, 15, 15, couleur)
+      gauche, haut = 32 + x * 16, 40 + y * 16
+      fill_rect(gauche, haut, 15, 15, couleur)
+      if couleur == rouge:
+          fill_rect(gauche + 4, haut + 4, 7, 7, color(0, 0, 0))
+      if couleur == dore:
+          for i in range(3):
+              fill_rect(gauche + 2 + i * 4, haut + 4, 3, 7, color(0, 0, 0))
 
   def direction(dx, dy):
       if dy != 0 and keydown(KEY_LEFT):
@@ -136,7 +145,7 @@ Tu vas guider un serpent sur une grille de 16 colonnes et 10 lignes. Mange les g
 
 Lance le code de départ. Le corps est une liste de couples `(colonne, ligne)`, de la tête à la queue. Remplace `(4, 4)` par `(4, 5)` pour voir la tête descendre d’une ligne, puis remets-la à sa place.
 
-La fonction `case` reçoit un couple et une couleur. Elle multiplie les coordonnées par 16 pour les convertir en pixels. Elle ajoute ensuite 32 et 40 pour laisser une marge. Les carrés de 15 pixels laissent un jour d’un pixel entre voisins.
+La fonction `case` reçoit un couple et une couleur. Elle multiplie les coordonnées par 16 pour les convertir en pixels. Elle ajoute ensuite 32 et 40 pour laisser une marge. Les carrés de 15 pixels laissent un jour d’un pixel entre voisins. Le point noir distingue la graine des cases du serpent. Il mesure 7 pixels de côté. Combien de pixels reste-t-il de chaque côté du point ?
 
 ## 2. Ajoute les virages
 
@@ -197,7 +206,10 @@ rouge = color(255, 75, 70)
 
 def case(position, couleur):
     x, y = position
-    fill_rect(32 + x * 16, 40 + y * 16, 15, 15, couleur)
+    gauche, haut = 32 + x * 16, 40 + y * 16
+    fill_rect(gauche, haut, 15, 15, couleur)
+    if couleur == rouge:
+        fill_rect(gauche + 4, haut + 4, 7, 7, color(0, 0, 0))
 
 def direction(dx, dy):
     if dy != 0 and keydown(KEY_LEFT):
@@ -275,4 +287,4 @@ while True:
 
 À 160 cases, la grille est pleine et `partie()` renvoie le message de victoire. Sinon, le jeu dessine une graine libre. Quand `partie()` se termine, la boucle extérieure affiche le message reçu à côté de l’invite pour OK. La partie repart ensuite avec trois cases.
 
-Pour le défi, ajoute `dore = color(225, 160, 0)` aux couleurs. Compte les graines dans une variable séparée du score. Utilise son reste par deux. Il choisit à la fois la couleur affichée et les points de la prochaine prise.
+Pour le défi, ajoute `dore = color(225, 160, 0)` aux couleurs. Compte les graines dans une variable séparée du score. Utilise son reste par deux. Il choisit à la fois la couleur affichée et les points de la prochaine prise. Pour rendre le bonus visible, essaie de tracer trois traits noirs sur la graine dorée dans `case`.

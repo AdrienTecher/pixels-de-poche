@@ -26,6 +26,8 @@ starter: |
               x, y = 18 + colonne * 58, 54 + ligne * 20
               briques.append((x, y))
               fill_rect(x, y, 52, 14, orange)
+              fill_rect(x, y, 52, 3, color(255, 202, 80))
+              fill_rect(x, y + 11, 52, 3, color(183, 62, 18))
       return briques
 
   briques = mur(1)
@@ -47,6 +49,8 @@ solution: |
               x, y = 18 + colonne * 58, 54 + ligne * 20
               briques.append((x, y))
               fill_rect(x, y, 52, 14, orange)
+              fill_rect(x, y, 52, 3, color(255, 202, 80))
+              fill_rect(x, y + 11, 52, 3, color(183, 62, 18))
       return briques
 
   def impact(briques, x, y):
@@ -62,13 +66,17 @@ solution: |
       bx, by = briques.pop(i)
       fill_rect(bx, by, 52, 14, blanc)
 
+  def dessine_raquette(raquette):
+      fill_rect(raquette, 198, 56, 10, bleu)
+      fill_rect(raquette + 18, 198, 20, 10, color(0, 140, 230))
+
   def manche(niveau):
       fill_rect(0, 0, 320, 222, blanc)
       draw_string("Niveau : " + str(niveau), 10, 4)
       briques = mur(niveau)
       raquette = 136
       x, y, dx, dy = 156, 168, 3, 4
-      fill_rect(raquette, 198, 56, 10, bleu)
+      dessine_raquette(raquette)
       fill_rect(x, y, 10, 10, bleu)
       while briques:
           sleep(0.035)
@@ -81,7 +89,7 @@ solution: |
           if r != raquette:
               fill_rect(raquette, 198, 56, 10, blanc)
               raquette = r
-              fill_rect(raquette, 198, 56, 10, bleu)
+              dessine_raquette(raquette)
 
           nx = x + dx
           if nx < 0 or nx > 310:
@@ -142,7 +150,7 @@ Tu vas renvoyer une balle carrée vers un mur de briques. La raquette suit les f
 
 ## 1. Construis le mur
 
-Lance le code de départ. Dans `mur(niveau)`, chaque ligne donne une rangée de cinq briques. Le coin de chaque brique se calcule à partir de la ligne et de la colonne. Les briques mesurent 52 pixels sur 14. Elles sont espacées de 58 pixels à l’horizontale et de 20 à la verticale.
+Lance le code de départ. Dans `mur(niveau)`, chaque ligne donne une rangée de cinq briques. Le coin de chaque brique se calcule à partir de la ligne et de la colonne. Les briques mesurent 52 pixels sur 14. Leurs coins sont espacés de 58 pixels à l’horizontale et de 20 à la verticale. La bande claire en haut et la bande sombre en bas donnent du relief. Vérifie que le bas de la bande sombre coïncide avec celui de la brique.
 
 La méthode `append((x, y))` ajoute le coin de la brique à la fin de la liste `briques`. Avec `return briques`, on récupère cette liste pour les collisions. Essaie `mur(2)` pour obtenir deux rangées.
 
@@ -191,6 +199,8 @@ def mur(niveau):
             x, y = 18 + colonne * 58, 54 + ligne * 20
             briques.append((x, y))
             fill_rect(x, y, 52, 14, orange)
+            fill_rect(x, y, 52, 3, color(255, 202, 80))
+            fill_rect(x, y + 11, 52, 3, color(183, 62, 18))
     return briques
 
 def impact(briques, x, y):
@@ -277,4 +287,4 @@ En descendant, regarde si le bas de la balle atteint le haut de la raquette. Si 
 
 Dans la dernière boucle, une manche gagnée fait avancer `niveau`. Une manche perdue ou le passage au niveau 4 suffit pour afficher le résultat. Une nouvelle pression sur OK ramène au premier mur.
 
-Pour modifier l’angle, calcule `nx + 5 - raquette` au moment du rebond. C’est l’écart entre le centre de la balle et le bord gauche de la raquette. Au-dessous de 18, choisis un `dx` négatif. À partir de 38, donne-lui une valeur positive. Entre ces deux seuils, il garde sa valeur.
+Pour modifier l’angle, calcule `nx + 5 - raquette` au moment du rebond. C’est l’écart entre le centre de la balle et le bord gauche de la raquette. Au-dessous de 18, choisis un `dx` négatif. À partir de 38, donne-lui une valeur positive. Entre ces deux seuils, il garde sa valeur. Dans le modèle, le bleu clair délimite cette zone du milieu. Elle commence à 18 et mesure 20 pixels.
