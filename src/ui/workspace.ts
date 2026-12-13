@@ -12,10 +12,10 @@ interface WorkspaceOptions {
   id: string;
   starter: string;
   onCheck?: (passed: boolean, message: string) => void;
-  onEdit?: () => void;
+  onChange?: () => void;
 }
 
-export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptions) {
+export function createWorkspace({ id, starter, onCheck, onChange }: WorkspaceOptions) {
   const result = createRuntime();
   const runtime = result.ok ? result.value : undefined;
   const firstPixel = id === "00-bienvenue";
@@ -39,7 +39,7 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
   const editor = createEditor(editorMount, trial?.code ?? savedCode(id, starter), (code) => {
     if (running?.checking) runtime?.stop();
     feedback.textContent = "";
-    onEdit?.();
+    onChange?.();
     if (trial) {
       trial = { ...trial, code, edited: true };
       saveTrial(id, trial);
@@ -117,7 +117,7 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
     reportSave();
     updateTrialBar();
     editor.open(next?.code ?? savedCode(id, starter));
-    onEdit?.();
+    onChange?.();
     editorPane.scrollIntoView({ block: "nearest" });
   }
 
@@ -183,6 +183,7 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
     }
     const runtime = result.value;
     runtime.stop();
+    if (check === undefined) onChange?.();
     editor.highlight(null);
     console.clear();
     calculator.sweep();
@@ -208,6 +209,10 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
       return { ...script(), title, origin, label: trial && strings[trial.kind] };
     },
     verify(check: string) { execute({ check }); },
+    inspectPixel(x: number, y: number) {
+      focusScreen();
+      calculator.inspectPixel(x, y);
+    },
     stop() { runtime?.stop(); },
     showModel(model: string) { execute({ focusScreen: true, model }); },
     focusEditor() { editor.focus(); },

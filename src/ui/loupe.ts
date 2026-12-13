@@ -127,14 +127,18 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
       invalid.focus();
       return;
     }
-    x = column.valueAsNumber;
-    y = row.valueAsNumber;
-    showPicker(false);
+    inspectPixel(column.valueAsNumber, row.valueAsNumber);
+  });
+
+  function inspectPixel(targetX: number, targetY: number) {
+    x = targetX;
+    y = targetY;
+    if (!picker.hidden) showPicker(false);
     screen.focus({ preventScroll: true });
     screen.scrollIntoView({ block: "nearest" });
     panel.hidden = false;
     inspect();
-  });
+  }
 
   function rgbAt(column: number, row: number): [number, number, number] {
     const index = (row * SCREEN_WIDTH + column) * 4;
@@ -234,6 +238,7 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
     toggle,
     picker,
     refresh,
+    inspectPixel,
     hide,
     center() {
       x = SCREEN_WIDTH / 2;

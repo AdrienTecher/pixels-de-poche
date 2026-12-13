@@ -35,27 +35,30 @@ defi: |
 check: |
   import kandinsky as dessin_attendu
 
-  def verifie_texte(texte, x, y, encre, fond):
+  def premier_ecart(texte, x, y, encre, fond):
       # On dessine le texte attendu par-dessus, puis on rétablit les pixels d’origine.
       largeur = 10 * len(texte)
       pixels = [get_pixel(x + dx, y + dy) for dy in range(18) for dx in range(largeur)]
       dessin_attendu.draw_string(texte, x, y, encre, fond)
-      identique = True
+      ecart = None
       for i, pixel in enumerate(pixels):
           px, py = x + i % largeur, y + i // largeur
           if get_pixel(px, py) != pixel:
-              identique = False
+              if ecart is None:
+                  ecart = (px, py)
               dessin_attendu.set_pixel(px, py, pixel)
-      return identique
+      return ecart
 
   assert globals().get("places") == 7, "Donne la valeur 7 à la variable places."
   assert globals().get("ligne") == "Places : 7", "Construis le texte Places : 7 dans la variable ligne."
   bleu_attendu = dessin_attendu.color(0, 0, 255)
   blanc_attendu = dessin_attendu.color(255, 255, 255)
   jaune_attendu = dessin_attendu.color(255, 255, 0)
-  assert get_pixel(40, 100) == bleu_attendu, "Garde le panneau bleu derrière le texte."
-  assert verifie_texte("Atelier", 50, 70, blanc_attendu, bleu_attendu), "Garde le titre Atelier en blanc à sa place."
-  assert verifie_texte("Places : 7", 50, 105, jaune_attendu, bleu_attendu), "Affiche Places : 7 en jaune sur fond bleu à partir de (50, 105)."
+  assert get_pixel(40, 100) == bleu_attendu, "Garde le panneau bleu derrière le texte.\n(40, 100)"
+  ecart = premier_ecart("Atelier", 50, 70, blanc_attendu, bleu_attendu)
+  assert ecart is None, "Garde le titre Atelier en blanc à sa place.\n" + str(ecart)
+  ecart = premier_ecart("Places : 7", 50, 105, jaune_attendu, bleu_attendu)
+  assert ecart is None, "Affiche Places : 7 en jaune sur fond bleu à partir de (50, 105).\n" + str(ecart)
 golden:
   ms: 500
   keys: []

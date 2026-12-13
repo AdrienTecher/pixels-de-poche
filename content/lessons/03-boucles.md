@@ -44,12 +44,17 @@ check: |
           couleur = blanc_attendu
           if (ligne + colonne) % 2 == 0:
               couleur = bleu_attendu
-          for dx, dy in ((0, 0), (12, 12), (23, 23)):
-              assert get_pixel(64 + colonne * 24 + dx, 40 + ligne * 24 + dy) == couleur, "Vérifie la couleur et la taille de la case en ligne " + str(ligne + 1) + ", colonne " + str(colonne + 1) + "."
+          debut_x = 64 + colonne * 24
+          debut_y = 40 + ligne * 24
+          for x in range(debut_x, debut_x + 24):
+              for y in range(debut_y, debut_y + 24):
+                  assert get_pixel(x, y) == couleur, "Vérifie la couleur et la taille de la case en ligne " + str(ligne + 1) + ", colonne " + str(colonne + 1) + ".\n" + str((x, y))
   for y in range(40, 184):
-      assert get_pixel(63, y) == blanc_attendu and get_pixel(256, y) == blanc_attendu, "Limite le damier à 8 colonnes à partir de x = 64."
+      for x in (63, 256):
+          assert get_pixel(x, y) == blanc_attendu, "Limite le damier à 8 colonnes à partir de x = 64.\n" + str((x, y))
   for x in range(64, 256):
-      assert get_pixel(x, 39) == blanc_attendu and get_pixel(x, 184) == blanc_attendu, "Limite le damier à 6 lignes à partir de y = 40."
+      for y in (39, 184):
+          assert get_pixel(x, y) == blanc_attendu, "Limite le damier à 6 lignes à partir de y = 40.\n" + str((x, y))
 golden:
   ms: 500
   keys: []

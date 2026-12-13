@@ -237,6 +237,7 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, { 
       }
     },
     centerLoupe() { loupe?.center(); },
+    inspectPixel(x: number, y: number) { loupe?.inspectPixel(x, y); },
     clear() {
       frame.data.fill(255);
       context?.putImageData(frame, 0, 0);

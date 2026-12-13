@@ -3,6 +3,7 @@ import MarkdownIt from "markdown-it";
 import { describe, expect, it } from "vitest";
 import { parseLesson } from "../../src/content/parse.ts";
 import type { Lesson } from "../../src/content/schema.ts";
+import { drawingVerdict } from "../../src/ui/drawing-verdict.ts";
 import { play } from "./play.ts";
 
 const markdown = new MarkdownIt();
@@ -50,6 +51,30 @@ describe("drawing checks", () => {
 
   const draw = (code: string) => `from kandinsky import *\n${code}`;
   const line = "draw_string(ligne, 50, 105, jaune, bleu)";
+  it.each([
+    [pixel, pixel.solution.replace("range(100, 220)", "range(100, 219)"), [219, 50]],
+    [pixel, pixel.solution.replace("range(100, 220)", "range(100, 221)"), [220, 50]],
+    [house, house.solution + "\nset_pixel(110, 117, sable)", [110, 117]],
+    [house, house.solution + "\nset_pixel(165, 189, sable)", [165, 189]],
+    [sign, sign.solution + "\nset_pixel(52, 107, 'red')", [52, 107]],
+    [board, board.solution + "\nset_pixel(67, 45, 'white')", [67, 45]],
+  ] as const)("points to the changed pixel in $id without repainting it", async (lesson, code, target) => {
+    const { frame: original } = await play(code, lesson.golden);
+    const { frame: checked, check } = await play(code, lesson.golden, lesson.check);
+    expect(check?.passed).toBe(false);
+    const { pixel, text } = drawingVerdict(check!.message);
+    expect(pixel).toEqual(target);
+    expect(text).not.toContain("\n");
+    expect(Buffer.from(checked.pixels).equals(Buffer.from(original.pixels))).toBe(true);
+  });
+
+  it("only recognises a pair on a separate line inside the physical screen", () => {
+    expect(drawingVerdict("Ici.\n(319, 221)")).toEqual({ text: "Ici.", pixel: [319, 221] });
+    for (const text of ["Place le point en (20, 15).", "Ici.\n(320, 0)", "Ici.\n(0, 222)", "Ici.\n(-1, 150)"]) {
+      expect(drawingVerdict(text)).toEqual({ text });
+    }
+  });
+
   it.each([
     ["three isolated pixels", pixel, pixel.solution.replace("range(100, 220)", "(100, 160, 219)"), /chaque pixel/],
     ["a line to x = 319", pixel, pixel.solution.replace("range(100, 220)", "range(100, 320)"), /finir la ligne à x = 219/],

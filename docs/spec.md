@@ -168,7 +168,10 @@ indentation. Folding a long example leaves the full program available to « Essa
   lesson and give direct access to instructions, code, screen and défi. Each lesson offers a
   short prediction with explanatory feedback, independent of the défi. The défi provides a
   hint, « Vérifier » for drawings or « J’ai réussi » for self-assessment, a solution behind
-  confirmation and a direct onward link on success. « Essayer le modèle » plays the
+  confirmation and a direct onward link on success. A drawing assertion can end with
+  a Python coordinate pair on its own line. A valid pair adds a button to magnify
+  that pixel on the pupil's checked drawing. Editing or running a different program
+  clears the old target. « Essayer le modèle » plays the
   solution on the screen without loading it into the editor or awarding progress.
 - **Bac à sable** offers a free editor and calculator with optional examples including the
   lighthouse (`src/ui/demo.py`). A local UTF-8 `.py` file up to 1 MB opens as a trial.

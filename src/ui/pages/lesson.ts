@@ -1,5 +1,6 @@
 import type { RenderedLesson } from "virtual:lessons";
 import { button, element, link } from "../dom.ts";
+import { drawingVerdict } from "../drawing-verdict.ts";
 import { createPanelNav } from "../panel-nav.ts";
 import { createPrediction } from "../prediction.ts";
 import { markProgress, progressFor } from "../progress.ts";
@@ -51,6 +52,8 @@ export function lessonPage(lesson: RenderedLesson, lessons: RenderedLesson[]) {
   statement.innerHTML = lesson.defiHtml;
   const result = element("p", "check-result");
   result.setAttribute("role", "status");
+  const correction = element("div", "correction");
+  correction.append(result);
   const onward = next
     ? link(strings.nextLesson(next.title), routes.lesson(next.id), "button onward")
     : link(strings.finishCourse, routes.device, "button onward");
@@ -63,6 +66,7 @@ export function lessonPage(lesson: RenderedLesson, lessons: RenderedLesson[]) {
     if (lesson.check) primary.textContent = value ? strings.cancelCheck : strings.verify;
     result.className = "check-result";
     result.textContent = value ? strings.checking : "";
+    correction.querySelector("button")?.remove();
   }
 
   function verdict(passed: boolean, message = "") {
@@ -75,14 +79,20 @@ export function lessonPage(lesson: RenderedLesson, lessons: RenderedLesson[]) {
       onward.hidden = false;
     } else {
       result.classList.add("check-failed");
-      result.textContent = message || strings.retry;
+      const { text, pixel } = drawingVerdict(message);
+      result.textContent = text || strings.retry;
+      if (pixel) {
+        correction.append(button(strings.inspectPixel(...pixel), () => {
+          workspace.inspectPixel(...pixel);
+        }, "button button-small inspect-pixel"));
+      }
     }
     const bounds = challenge.getBoundingClientRect();
     if (bounds.top < innerHeight && bounds.bottom > 0) {
       if (panelNav.node.offsetHeight && bounds.height + 80 <= innerHeight) {
         challenge.scrollIntoView({ block: "start" });
       } else {
-        (passed ? onward : result).scrollIntoView({ block: "nearest" });
+        (passed ? onward : correction).scrollIntoView({ block: "nearest" });
       }
     }
   }
@@ -91,7 +101,7 @@ export function lessonPage(lesson: RenderedLesson, lessons: RenderedLesson[]) {
     id: lesson.id,
     starter: lesson.starter,
     onCheck: verdict,
-    onEdit() { setChecking(false); },
+    onChange() { setChecking(false); },
   });
   const primary = button(lesson.check ? strings.verify : strings.complete, () => {
     if (!lesson.check) verdict(true);
@@ -107,7 +117,7 @@ export function lessonPage(lesson: RenderedLesson, lessons: RenderedLesson[]) {
   observation.append(element("strong", "", strings.observe), " ", lesson.observe);
   const model = button(strings.showModel, () => workspace.showModel(lesson.solution), "button button-small");
   controls.append(primary, button(strings.showSolution, () => workspace.loadSolution(lesson.solution), "text-button"));
-  challenge.append(element("h2", "", strings.challenge), statement, observation, model, hint, controls, result, onward);
+  challenge.append(element("h2", "", strings.challenge), statement, observation, model, hint, controls, correction, onward);
   prose.append(body);
   attachSnippets(prose, workspace.trySnippet);
 

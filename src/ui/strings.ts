@@ -137,6 +137,7 @@ export const strings = {
   grid: "Repère",
   gridLabel: "Repère sur l’écran de 320 × 222 pixels",
   aim: "Viser",
+  inspectPixel: (x: number, y: number) => `Voir le pixel (${x}, ${y}) à la loupe`,
   choosePixel: "Choisir un pixel à la loupe",
   invalidPixel: "Entre deux nombres entiers. x va de 0 à 319 et y de 0 à 221.",
   screenKeys: [

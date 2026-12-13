@@ -242,7 +242,9 @@ button { font: inherit; }
   scroll-margin-block: 1rem;
 }
 .challenge-actions { display: flex; flex-wrap: wrap; gap: 0.42rem; margin-top: 0.85rem; }
-.check-result:not(:empty) { margin-top: 0.75rem; scroll-margin-block: 0.75rem; }
+.correction { scroll-margin-block: 0.75rem; }
+.check-result:not(:empty) { margin-top: 0.75rem; }
+.inspect-pixel { margin-top: 0.6rem; color: var(--cobalt); }
 .check-failed { color: var(--error); }
 .success-stamp {
   display: inline-block;

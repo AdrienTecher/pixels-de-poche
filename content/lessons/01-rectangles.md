@@ -35,18 +35,18 @@ check: |
   sable_attendu = couleur_attendue(255, 220, 100)
   bleu_attendu = couleur_attendue(0, 0, 255)
   vert_attendu = couleur_attendue(0, 255, 0)
-  assert get_pixel(90, 100) == sable_attendu, "Garde la façade couleur sable."
-  for x in (100, 196):
-      for dx in (0, 23):
-          for dy in (0, 23):
-              assert get_pixel(x + dx, 115 + dy) == bleu_attendu, "Vérifie la taille et la place des deux fenêtres bleues."
+  assert get_pixel(90, 100) == sable_attendu, "Garde la façade couleur sable.\n(90, 100)"
+  for origine in (100, 196):
+      for x in range(origine, origine + 24):
+          for y in range(115, 139):
+              assert get_pixel(x, y) == bleu_attendu, "Vérifie la taille et la place des deux fenêtres bleues.\n" + str((x, y))
   for x in range(145, 175):
       for y in range(145, 190):
-          assert get_pixel(x, y) == vert_attendu, "Remplis les 30 pixels sur 45 de la porte avec le vert demandé."
+          assert get_pixel(x, y) == vert_attendu, "Remplis les 30 pixels sur 45 de la porte avec le vert demandé.\n" + str((x, y))
   for x in (144, 175):
-      assert get_pixel(x, 160) == sable_attendu, "La porte déborde sur le côté."
-  assert get_pixel(160, 144) == sable_attendu, "La porte commence à y = 145."
-  assert get_pixel(160, 190) == couleur_attendue(255, 255, 255), "La porte s’arrête au bas de la façade."
+      assert get_pixel(x, 160) == sable_attendu, "La porte déborde sur le côté.\n" + str((x, 160))
+  assert get_pixel(160, 144) == sable_attendu, "La porte commence à y = 145.\n(160, 144)"
+  assert get_pixel(160, 190) == couleur_attendue(255, 255, 255), "La porte s’arrête au bas de la façade.\n(160, 190)"
 golden:
   ms: 500
   keys: []

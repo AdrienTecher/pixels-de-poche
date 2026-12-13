@@ -281,6 +281,7 @@ for (const width of [320, 360, 390]) {
     await expect(verdict).toContainText("Utilise le bleu demandé");
     await expect(verdict).toBeInViewport({ ratio: 1 });
     await expect(verify).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: strings.inspectPixel(100, 50) })).toBeInViewport({ ratio: 1 });
     await expect(page.locator(".panel-nav [aria-current]")).toHaveText(strings.challenge);
     await expect(screen(page)).not.toBeFocused();
   });
@@ -525,6 +526,35 @@ test("Vérifier reports failure, then accepts the solution and saves success @ru
   await expect(page.getByRole("status").filter({ hasText: strings.success })).toBeVisible();
   await page.getByRole("link", { name: strings.backToCourse }).click();
   await expect(page.getByRole("link", { name: new RegExp(lessonTitle) })).toContainText(strings.progress.reussie);
+});
+
+test("the first missing pixel opens in the pupil's own drawing until the next run or edit", async ({ page }) => {
+  await openRuntimePage(page, lessonPath);
+  const short = "from kandinsky import *\nfor x in range(100, 219):\n    set_pixel(x, 50, color(0, 0, 255))";
+  await enterCode(page, short);
+  const verify = page.getByRole("button", { name: strings.verify, exact: true });
+  const inspect = page.getByRole("button", { name: strings.inspectPixel(219, 50) });
+  await verify.click();
+  await expect(page.locator(".check-result")).toContainText("dernier pixel bleu");
+  await inspect.click();
+  await expect(screen(page)).toBeFocused();
+  const loupe = page.locator(".loupe");
+  await expect(loupe).toBeInViewport({ ratio: 1 });
+  await expect(loupe).toContainText(strings.coordinates(219, 50));
+  await expect(loupe).toContainText("(255, 255, 255)");
+  await page.keyboard.press("ArrowLeft");
+  await expect(loupe).toContainText(strings.coordinates(218, 50));
+  await expect(loupe).toContainText("(0, 0, 255)");
+  await page.getByRole("button", { name: strings.showModel }).click();
+  await expect(inspect).toHaveCount(0);
+  await expect.poll(() => pixel(page, 219, 50)).toEqual([0, 0, 255, 255]);
+  expect(await page.evaluate((key) => localStorage.getItem(key), codeKey)).toBe(short);
+  await verify.click();
+  await expect(inspect).toBeVisible();
+  await enterCode(page, short.replace("219", "220"));
+  await expect(inspect).toHaveCount(0);
+  await verify.click();
+  await expect(page.locator(".check-result")).toHaveText(strings.success);
 });
 
 test("Vérifier shows Python errors on the défi card @ui-fix", async ({ page }) => {

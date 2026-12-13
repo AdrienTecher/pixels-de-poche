@@ -27,10 +27,13 @@ check: |
 
   bleu_attendu = couleur_attendue(0, 0, 255)
   for x in range(100, 220):
-      assert get_pixel(x, 50) == bleu_attendu, "Utilise le bleu demandé sur chaque pixel de x = 100 à x = 219."
-      assert get_pixel(x, 49) != bleu_attendu and get_pixel(x, 51) != bleu_attendu, "Trace la ligne sur une seule rangée de pixels."
-  assert get_pixel(99, 50) != bleu_attendu, "Fais commencer la ligne à x = 100."
-  assert get_pixel(220, 50) != bleu_attendu, "Fais finir la ligne à x = 219."
+      if x == 219:
+          assert get_pixel(x, 50) == bleu_attendu, "Il manque le dernier pixel bleu. As-tu inclus x = 219 ?\n(219, 50)"
+      assert get_pixel(x, 50) == bleu_attendu, "Utilise le bleu demandé sur chaque pixel de x = 100 à x = 219.\n" + str((x, 50))
+      for y in (49, 51):
+          assert get_pixel(x, y) != bleu_attendu, "Trace la ligne sur une seule rangée de pixels.\n" + str((x, y))
+  assert get_pixel(99, 50) != bleu_attendu, "Fais commencer la ligne à x = 100.\n(99, 50)"
+  assert get_pixel(220, 50) != bleu_attendu, "Fais finir la ligne à x = 219.\n(220, 50)"
 golden:
   ms: 500
 ---
