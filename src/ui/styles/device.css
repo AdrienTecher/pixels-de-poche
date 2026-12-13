@@ -1,0 +1,75 @@
+.transfer {
+  display: grid;
+  grid-template-areas: "title card" "guide card";
+  grid-template-columns: minmax(0, 1fr) minmax(310px, 360px);
+  align-items: start;
+  gap: 1.8rem clamp(2rem, 6vw, 6rem);
+  margin-inline: auto;
+  max-width: 1070px;
+}
+.transfer-header { grid-area: title; }
+.transfer-header p { margin-top: 0.9rem; font-size: 1.14rem; text-wrap: pretty; }
+.transfer-guide { grid-area: guide; }
+.transfer-guide h2:first-child { margin-block-start: 0; }
+.transfer-guide li { padding-inline-start: 0.28rem; }
+.transfer-guide li + li { margin-top: 0.45rem; }
+.transfer-guide li::marker { color: var(--cobalt); font-weight: 700; }
+.transfer-guide > h2:not(:first-child) { border-top: 1px solid var(--rule); padding-top: 1.45rem; }
+.transfer-guide p, .transfer-guide li { text-wrap: pretty; }
+.transfer-guide a { font-size: 0.96rem; font-weight: 700; }
+.transfer-card {
+  grid-area: card;
+  position: sticky;
+  top: 1.25rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+  padding: clamp(1.05rem, 2.2vw, 1.5rem);
+  background: var(--raised-paper);
+  border: 1px solid var(--rule);
+  border-radius: 15px;
+  box-shadow: var(--shadow-card);
+  line-height: 1.4;
+}
+.transfer-art { width: 100%; max-width: 290px; margin: 0 auto 0.65rem; }
+.transfer-card h2 { font-size: 1.42rem; }
+.file-label { color: var(--cobalt); font-weight: 700; font-size: 0.94rem; }
+.file-name { color: var(--ink-2); overflow-wrap: anywhere; font: 400 0.87rem/1.35 var(--font-mono); }
+.transfer-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.transfer-actions .button { min-height: 44px; }
+.transfer-actions .button:first-child { background: var(--cobalt); color: white; border-color: var(--cobalt); }
+.transfer-card .editor-feedback { padding: 0; }
+.transfer-card .editor-feedback:empty { display: none; }
+.transfer-preview { margin: 0.3rem 0; }
+.transfer-preview summary, .return-to-editor { cursor: pointer; color: var(--cobalt); font-weight: 700; font-size: 1rem; }
+.transfer-preview pre {
+  padding: 0.65rem;
+  margin-bottom: 0;
+  background: var(--shell);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 24dvh;
+  overflow: auto;
+  font: 400 0.8rem/1.55 var(--font-mono);
+}
+.transfer-privacy { margin-top: 0.25rem; padding-top: 0.75rem; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: 0.92rem; }
+@media (max-width: 859px) {
+  .transfer {
+    max-width: 62ch;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "card" "guide";
+    row-gap: 1.5rem;
+  }
+  .transfer-header h1 { font-size: clamp(1.8rem, 6.5vw, 2.36rem); }
+  .transfer-header p { font-size: 1.05rem; }
+  .transfer-card { gap: 0.5rem; }
+  .transfer-art { width: 75%; max-width: 210px; margin-bottom: 0.1rem; }
+}
+@media (max-width: 859px), (max-height: 705px) {
+  .transfer-card { position: static; }
+}
+@media (min-width: 860px) and (min-height: 706px) {
+  .transfer-card { max-height: calc(100dvh - 2.5rem); overflow-y: auto; }
+}

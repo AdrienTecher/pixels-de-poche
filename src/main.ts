@@ -7,15 +7,18 @@ import pages from "virtual:pages";
 import { button, element, link } from "./ui/dom.ts";
 import { devicePage } from "./ui/pages/device.ts";
 import { homePage } from "./ui/pages/home.ts";
+import type { Program } from "./ui/program.ts";
 import { currentRoute, routes, type Route } from "./ui/router.ts";
 import { strings } from "./ui/strings.ts";
 import "./ui/styles/tokens.css";
 import "./ui/styles/site.css";
 import "./ui/styles/home.css";
 import "./ui/styles/workspace.css";
+import "./ui/styles/device.css";
 
 interface Page {
   node: HTMLElement;
+  program?(): Program;
   dispose?(): void;
 }
 
@@ -33,10 +36,10 @@ function loadFailure(): Page {
 
 // Importing the editor can take a moment on school Wi-Fi. Only mount a workspace
 // (and record progress) if this is still the requested route after the download.
-async function loadPage(route: Route): Promise<() => Page> {
+async function loadPage(route: Route, program?: Program): Promise<() => Page> {
   switch (route.kind) {
     case "home": return () => homePage(catalog);
-    case "device": return () => devicePage(pages["sur-ta-calculatrice"]);
+    case "device": return () => devicePage(pages["sur-ta-calculatrice"], program);
     case "sandbox": {
       const { sandboxPage } = await import("./ui/pages/sandbox.ts");
       return () => sandboxPage(catalog);
@@ -85,9 +88,11 @@ if (app) {
   async function render(focus: boolean) {
     const request = ++latest;
     const hash = location.hash;
+    const route = currentRoute(hash);
+    // Carry only the visible editor across this navigation. Never collect other saved scripts.
+    const program = route.kind === "device" ? page?.program?.() : undefined;
     page?.dispose?.();
     page = undefined;
-    const route = currentRoute(hash);
     for (const [anchor, current] of [[brand, "home"], [sandbox, "sandbox"], [device, "device"]] as const) {
       if (route.kind === current) anchor.setAttribute("aria-current", "page");
       else anchor.removeAttribute("aria-current");
@@ -95,7 +100,7 @@ if (app) {
     const loading = element("p", "loading", strings.loading);
     loading.setAttribute("role", "status");
     main.replaceChildren(loading);
-    const mount = await loadPage(route).catch(() => loadFailure);
+    const mount = await loadPage(route, program).catch(() => loadFailure);
     if (request !== latest || hash !== location.hash) return;
     page = mount();
     main.replaceChildren(page.node);

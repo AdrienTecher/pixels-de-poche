@@ -121,6 +121,7 @@ export function lessonPage(lesson: RenderedLesson, lessons: RenderedLesson[]) {
   node.append(heading, panelNav.node, layout);
   return {
     node,
+    program: () => workspace.program(lesson.title, routes.lesson(lesson.id)),
     dispose() {
       panelNav.dispose();
       workspace.dispose();

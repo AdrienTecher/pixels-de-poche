@@ -4,6 +4,7 @@ import { createConsole } from "./console.ts";
 import { button, element } from "./dom.ts";
 import { createEditor } from "./editor.ts";
 import { errorHint, withIndentationHint } from "./error-hints.ts";
+import { exportButtons, type Program } from "./program.ts";
 import { savedCode, savedTrial, saveCode, saveTrial, type Trial } from "./progress.ts";
 import { strings } from "./strings.ts";
 
@@ -70,27 +71,8 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
     clearOutput();
     editor.replace(starter);
   }, "button button-small");
-  const download = button(strings.download, () => {
-    const file = new Blob([editor.code], { type: "text/x-python;charset=utf-8" });
-    const url = URL.createObjectURL(file);
-    const anchor = element("a");
-    anchor.href = url;
-    anchor.download = `pdp_${id.replaceAll("-", "_")}.py`;
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }, "button button-small");
-  const copy = button(strings.copy, () => {
-    void copyCode();
-  }, "button button-small");
-  async function copyCode() {
-    try {
-      await navigator.clipboard.writeText(editor.code);
-      feedback.textContent = strings.copied;
-    } catch {
-      feedback.textContent = strings.copyFailed;
-    }
-  }
-  fileActions.append(download, copy, reset);
+  const script = () => ({ filename: `pdp_${id.replaceAll("-", "_")}.py`, code: editor.code });
+  fileActions.append(...exportButtons(script, feedback), reset);
   const trialBar = element("div", "trial-bar");
   const trialName = element("strong");
   const back = button(strings.backToDraft, () => {
@@ -213,6 +195,9 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
   return {
     editorPane,
     machinePane,
+    program(title: string, origin: string): Program {
+      return { ...script(), title, origin, label: trial && strings[trial.kind] };
+    },
     verify(check: string) { execute({ check }); },
     stop() { runtime?.stop(); },
     showModel(model: string) { execute({ focusScreen: true, model }); },

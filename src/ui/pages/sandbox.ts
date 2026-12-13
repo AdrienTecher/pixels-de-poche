@@ -5,6 +5,7 @@ import lighthouse from "../demo.py?raw";
 import { button, element } from "../dom.ts";
 import { createDrawingStudio } from "../drawing-studio.ts";
 import { createPanelNav } from "../panel-nav.ts";
+import { routes } from "../router.ts";
 import { strings } from "../strings.ts";
 import { createWorkspace } from "../workspace.ts";
 import { takeDeviceSnippet } from "./device.ts";
@@ -48,6 +49,7 @@ export function sandboxPage(lessons: CatalogEntry[]) {
   if (snippet !== undefined) queueMicrotask(() => workspace.trySnippet(snippet));
   return {
     node,
+    program: () => workspace.program(strings.sandbox, routes.sandbox),
     dispose() {
       studio.dispose();
       panelNav.dispose();
