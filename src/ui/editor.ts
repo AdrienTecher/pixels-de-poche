@@ -26,9 +26,8 @@ const errorHighlight = StateField.define<DecorationSet>({
 });
 
 export function createEditor(parent: HTMLElement, code: string, changed: (source: string) => void) {
-  const view = new EditorView({
-    parent,
-    doc: code,
+  const state = (doc: string) => EditorState.create({
+    doc,
     extensions: [
       minimalSetup,
       lineNumbers(),
@@ -46,8 +45,15 @@ export function createEditor(parent: HTMLElement, code: string, changed: (source
       }),
     ],
   });
+  const view = new EditorView({ parent, state: state(code) });
   return {
     get code() { return view.state.doc.toString(); },
+    focus() { view.focus(); },
+    // Undo must stay within the current draft. Never undo a return to the pupil's code.
+    open(source: string) {
+      view.setState(state(source));
+      view.focus();
+    },
     replace(source: string) {
       view.dispatch({
         changes: { from: 0, to: view.state.doc.length, insert: source },

@@ -4,16 +4,17 @@ import { createConsole } from "./console.ts";
 import { button, element } from "./dom.ts";
 import { createEditor } from "./editor.ts";
 import { errorHint, withIndentationHint } from "./error-hints.ts";
-import { savedCode, saveCode } from "./progress.ts";
+import { savedCode, savedTrial, saveCode, saveTrial, type Trial } from "./progress.ts";
 import { strings } from "./strings.ts";
 
 interface WorkspaceOptions {
   id: string;
   starter: string;
   onCheck?: (passed: boolean, message: string) => void;
+  onEdit?: () => void;
 }
 
-export function createWorkspace({ id, starter, onCheck }: WorkspaceOptions) {
+export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptions) {
   const result = createRuntime();
   const runtime = result.ok ? result.value : undefined;
   const calculator = createCalculator(result);
@@ -23,11 +24,28 @@ export function createWorkspace({ id, starter, onCheck }: WorkspaceOptions) {
   const editorKeys = element("p", "visually-hidden", strings.editorKeys);
   editorKeys.id = "editor-keys";
   const editorMount = element("div", "editor-mount");
-  const editor = createEditor(editorMount, savedCode(id, starter), (code) => saveCode(id, code));
-  const machinePane = element("div", "machine-pane");
-  machinePane.append(calculator.node, console.node);
+  const warning = element("p", "editor-feedback storage-warning");
+  warning.setAttribute("role", "status");
   const feedback = element("p", "editor-feedback");
   feedback.setAttribute("role", "status");
+  function reportSave(saved: boolean) {
+    warning.textContent = saved ? "" : strings.unsaved;
+  }
+  let running: { code: string; checking: boolean } | undefined;
+  let trial = savedTrial(id);
+  const editor = createEditor(editorMount, trial?.code ?? savedCode(id, starter), (code) => {
+    if (running?.checking) runtime?.stop();
+    feedback.textContent = "";
+    onEdit?.();
+    if (trial) {
+      trial = { ...trial, code, edited: true };
+      reportSave(saveTrial(id, trial));
+    } else {
+      reportSave(saveCode(id, code));
+    }
+  });
+  const machinePane = element("div", "machine-pane");
+  machinePane.append(calculator.node, console.node);
 
   const runButton = button(strings.run, () => execute(undefined, true), "button button-primary");
   runButton.setAttribute("aria-keyshortcuts", "Control+Enter Meta+Enter");
@@ -40,7 +58,10 @@ export function createWorkspace({ id, starter, onCheck }: WorkspaceOptions) {
   toolbar.append(element("h2", "panel-title", strings.python), actions);
   const fileActions = element("div", "file-actions");
   const reset = button(strings.reset, () => {
-    if (window.confirm(strings.confirmReset)) editor.replace(starter);
+    if (!window.confirm(strings.confirmReset)) return;
+    runtime?.stop();
+    console.clear();
+    editor.replace(starter);
   }, "button button-small");
   const download = button(strings.download, () => {
     const file = new Blob([editor.code], { type: "text/x-python;charset=utf-8" });
@@ -63,14 +84,61 @@ export function createWorkspace({ id, starter, onCheck }: WorkspaceOptions) {
     }
   }
   fileActions.append(download, copy, reset);
-  editorPane.append(toolbar, editorKeys, editorMount, fileActions, feedback);
+  const trialBar = element("div", "trial-bar");
+  const trialName = element("strong");
+  const back = button(strings.backToDraft, () => {
+    if (!trial?.edited || window.confirm(strings.discardTrial)) openDraft(undefined);
+  }, "button button-small");
+  const keep = button(strings.keepTrial, () => {
+    if (!trial || !window.confirm(strings.replaceDraft)) return;
+    reportSave(saveCode(id, trial.code));
+    trial = undefined;
+    saveTrial(id, undefined);
+    updateTrialBar();
+    feedback.textContent = strings.kept;
+    editor.focus();
+  }, "text-button");
+  trialBar.append(trialName, back, keep);
+  function updateTrialBar() {
+    if (trial) trialName.textContent = trial.kind === "solution" ? strings.solution : strings.example;
+    trialBar.hidden = !trial;
+    reset.hidden = !!trial;
+  }
+  updateTrialBar();
+  editorPane.append(toolbar, trialBar, editorKeys, editorMount, fileActions, feedback, warning);
 
-  let running: { code: string; checking: boolean } | undefined;
+  function openDraft(next: Trial | undefined) {
+    runtime?.stop();
+    console.clear();
+    feedback.textContent = "";
+    trial = next;
+    reportSave(saveTrial(id, next));
+    updateTrialBar();
+    editor.open(next?.code ?? savedCode(id, starter));
+    onEdit?.();
+    editorPane.scrollIntoView({ block: "nearest" });
+  }
+
+  function tryCode(code: string, kind: Trial["kind"]) {
+    if (kind === "solution" && !window.confirm(strings.confirmSolution)) return;
+    if (editor.code === code) {
+      editor.focus();
+      editorPane.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    if (trial?.edited && !window.confirm(strings.discardTrial)) return;
+    if (!trial && kind === "example" && editor.code !== starter && !window.confirm(strings.confirmSnippet)) return;
+    openDraft({ kind, code, edited: false });
+  }
+
   const unsubscribe = runtime?.on((event) => {
     switch (event.kind) {
       case "output": console.append(event.text); break;
       case "error": {
-        if (event.error.type === "SystemExit") break;
+        if (event.error.type === "SystemExit") {
+          if (running?.checking) onCheck?.(false, strings.checkStopped);
+          break;
+        }
         const info = running ? withIndentationHint(event.error, running.code) : event.error;
         if (info.type !== "LoadError" && running?.code === editor.code) editor.highlight(info.line, !running.checking);
         console.error(info);
@@ -79,6 +147,7 @@ export function createWorkspace({ id, starter, onCheck }: WorkspaceOptions) {
       }
       case "check": onCheck?.(event.passed, event.message); break;
       case "exit":
+        if (running?.checking && event.reason === "stopped") onCheck?.(false, strings.checkStopped);
         running = undefined;
         stopButton.setAttribute("aria-disabled", "true");
         break;
@@ -116,14 +185,10 @@ export function createWorkspace({ id, starter, onCheck }: WorkspaceOptions) {
     editorPane,
     machinePane,
     execute,
-    loadSolution(solution: string) {
-      if (window.confirm(strings.confirmSolution)) editor.replace(solution);
-    },
-    trySnippet(code: string) {
-      if (code === editor.code || editor.code === starter || window.confirm(strings.confirmSnippet)) {
-        editor.replace(code);
-      }
-    },
+    focusEditor() { editor.focus(); },
+    focusScreen() { calculator.focus(); },
+    loadSolution(solution: string) { tryCode(solution, "solution"); },
+    trySnippet(code: string) { tryCode(code, "example"); },
     dispose() {
       listeners.abort();
       unsubscribe?.();

@@ -75,7 +75,7 @@ test("Copy writes the editor contents to the clipboard", async ({ context, page 
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(edited);
 });
 
-test("Examples require confirmation before replacing modified code", async ({ page }) => {
+test("Examples require confirmation and preserve the original across reloads", async ({ page }) => {
   await page.goto(lessonPath);
   await enterCode(page, edited);
   const example = page.getByRole("button", { name: strings.tryCode }).last();
@@ -89,6 +89,38 @@ test("Examples require confirmation before replacing modified code", async ({ pa
   await example.click();
   await expect(editor(page)).toContainText("for x in range(100, 200):");
   await expect(editor(page)).toBeFocused();
+  await enterCode(page, "print('Essai')");
+  expect(await page.evaluate((key) => localStorage.getItem(key), codeKey)).toBe(edited);
+  await page.reload();
+  await expect(editor(page)).toContainText("print('Essai')");
+  const back = page.getByRole("button", { name: strings.backToDraft });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await back.click();
+  await expect(editor(page)).toContainText("print('Essai')");
+  page.once("dialog", (dialog) => dialog.accept());
+  await back.click();
+  await expect(editor(page)).toContainText("print('Salut !')");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(editor(page)).toContainText("print('Salut !')");
+  await expect(back).toBeHidden();
+});
+
+test("A pupil explicitly chooses to keep a solution as their new draft", async ({ page }) => {
+  await openRuntimePage(page, lessonPath);
+  await enterCode(page, edited);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: strings.showSolution }).click();
+  await expect(editor(page)).toContainText("range(100, 220)");
+  expect(await page.evaluate((key) => localStorage.getItem(key), codeKey)).toBe(edited);
+  const keep = page.getByRole("button", { name: strings.keepTrial });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await keep.click();
+  await expect(keep).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await keep.click();
+  await page.reload();
+  await expect(editor(page)).toContainText("range(100, 220)");
+  await expect(keep).toBeHidden();
 });
 
 test("Loupe samples the top-left pixel of the idle screen", async ({ page }) => {
@@ -135,7 +167,7 @@ test("An on-screen key stays pressed until the pointer leaves or releases", asyn
 
 test("Keyboard traversal reaches every visible control", async ({ page }) => {
   await openRuntimePage(page, lessonPath);
-  const controls = page.locator('a[href], button, canvas[tabindex="0"], [contenteditable="true"]');
+  const controls = page.locator(':is(a[href], button, summary, canvas[tabindex="0"], [contenteditable="true"]):visible');
   const count = await controls.count();
   expect(count).toBeGreaterThan(15);
   await controls.evaluateAll((elements) => {

@@ -246,6 +246,19 @@
 .file-actions { padding: 0.65rem 0.75rem; }
 .file-actions .button { min-height: 35px; }
 .editor-feedback:not(:empty) { padding: 0 0.75rem 0.65rem; color: var(--ink-2); font-size: 0.88rem; }
+.storage-warning:not(:empty) { color: var(--error); }
+.trial-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.55rem;
+  padding: 0.5rem 0.75rem;
+  color: var(--cobalt);
+  background: #EBECFF;
+  font-size: 0.9rem;
+}
+.trial-bar strong { margin-right: auto; }
+.trial-bar .text-button { padding-inline: 0.25rem; }
 
 .syntax-keyword { color: #3036A3; font-weight: 600; }
 .syntax-string { color: #197448; }
