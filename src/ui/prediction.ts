@@ -64,10 +64,10 @@ function diagram(id: string) {
     case "00-bienvenue":
       return line("M58 77V11H259m-6 -5 6 5-6 5M52 71l6 6 6-6")
         + label(272, 16, "x") + label(42, 80, "y") + label(42, 15, "0")
-        + line("M158 12V39H59", pale) + block(153, 34, 10, 10, red)
+        + line("M158 12V39H59", pale) + reveal(block(153, 34, 10, 10, "#e5b3b0"), block(153, 34, 10, 10, red))
         + label(215, 43, "(160, 111)")
-        + reveal(line("M158 47V66m-5-5 5 5 5-5", blue) + block(153, 68, 10, 10, blue)
-          + label(215, 78, "(160, 171)", blue));
+        + reveal(line("M158 46V58m-4-4 4 4 4-4", blue) + block(153, 61, 10, 10, red)
+          + label(215, 71, "(160, 171)", blue));
     case "01-rectangles":
       return block(70, 29, 160, 51, yellow) + block(89, 39, 23, 22) + block(188, 39, 23, 22)
         + line("M70 10V25M229 10V25M70 17H229") + label(149, 13, "160 px")
