@@ -199,6 +199,7 @@ body:has(.drawing-studio[open]) { overflow: hidden; }
 @media (min-width: 540px) and (max-height: 540px) {
   .drawing-studio[open] {
     display: grid;
+    width: min(95vw, 710px);
     grid-template-columns: min(43%, clamp(192px, 96dvh - 68px, 300px)) minmax(0, 1fr);
     grid-template-areas: "art title" "art intro" "art controls";
     column-gap: 1rem;
