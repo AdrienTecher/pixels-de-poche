@@ -35,20 +35,17 @@ golden:
   ms: 500
 ---
 
-L’écran de ta calculatrice est une grille de petits carrés lumineux : les **pixels**. Il y en a 320 dans la largeur et 222 dans la hauteur.
+Chaque petit carré de l’écran est un **pixel**. Son adresse s’écrit `(x, y)`. Commence en haut à gauche, en `(0, 0)`.
 
-Chaque pixel a une adresse, deux nombres `(x, y)` :
-
-- `x` compte les colonnes, de 0 à gauche jusqu’à 319 à droite ;
-- `y` compte les lignes, de 0 **en haut** jusqu’à 221 en bas.
-
-Attention, `y` descend. Dans le repère que tu utilises en maths, il monte. Le pixel `(0, 0)` est le coin en haut à gauche.
-
-Passe ta souris sur l’écran de la calculatrice. La loupe t’affiche l’adresse du pixel que tu survoles.
+Pour trouver `x`, compte les colonnes vers la droite, de 0 à 319. Pour trouver `y`, compte les lignes **vers le bas**, de 0 à 221.
 
 ## Allumer un pixel
 
-Le module `kandinsky` dessine sur l’écran. La fonction `set_pixel(x, y, couleur)` colore un seul pixel :
+Appuie sur **Exécuter** dans l’éditeur. Cherche le point rouge au centre de l’écran. Un seul pixel, c’est minuscule !
+
+Pour le voir à la loupe, passe la souris sur l’écran ou garde le doigt posé dessus. Quand le programme est terminé, les flèches déplacent la loupe d’un pixel. Le bouton **Repère** affiche ou masque la grille.
+
+La première ligne donne accès aux outils de dessin du module `kandinsky`. Avec `set_pixel(x, y, couleur)`, tu colories un seul pixel.
 
 ```python
 from kandinsky import *
@@ -58,7 +55,7 @@ set_pixel(160, 111, color(255, 0, 0))
 
 `color(rouge, vert, bleu)` fabrique une couleur en mélangeant trois lumières, chacune de 0 à 255. Ici, rouge au maximum et rien d’autre : du rouge.
 
-Lance le programme avec **Exécuter**, puis cherche ton pixel au milieu de l’écran. Il est minuscule, et c’est normal.
+Remplace `111` par `171` et relance. Le point a-t-il bougé comme tu l’avais prévu ?
 
 ## Tracer une ligne pixel après pixel
 

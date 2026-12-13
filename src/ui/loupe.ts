@@ -1,12 +1,38 @@
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "../runtime/index.ts";
-import { element } from "./dom.ts";
+import { button, element } from "./dom.ts";
 import { strings } from "./strings.ts";
 
 const pixelsAcross = 11;
 const cellSize = 12;
 const radius = (pixelsAcross - 1) / 2;
 
-export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame: ImageData) {
+export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame: ImageData, showGrid: boolean) {
+  // Keep the ruler off the framebuffer so the loupe and Python see the same pixels.
+  const grid = element("div", "coordinate-grid");
+  grid.setAttribute("aria-hidden", "true");
+  grid.innerHTML = `<svg viewBox="0 0 320 222">
+    <defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#c6ccff" stroke-width="1"/>
+    </pattern></defs>
+    <rect width="320" height="222" fill="url(#grid)"/>
+    <path d="M5 8H310m-6-4 6 4-6 4M8 5V213m-4-6 4 6 4-6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <text x="15" y="24">(0, 0)</text>
+    <text x="306" y="24" text-anchor="end">x 319</text>
+    <text x="15" y="211">y 221</text>
+    <g>
+      <path d="M-320 0H-7M7 0H320M0-222V-7M0 7V222" stroke="currentColor" stroke-dasharray="3 4"/>
+      <rect x="-5" y="-5" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    </g>
+  </svg>`;
+  const cursor = grid.querySelector("g");
+  grid.hidden = !showGrid;
+  const toggle = button(strings.grid, () => {
+    grid.hidden = !grid.hidden;
+    toggle.setAttribute("aria-pressed", String(!grid.hidden));
+  }, "grid-toggle");
+  toggle.setAttribute("aria-pressed", String(showGrid));
+  toggle.setAttribute("aria-label", strings.gridLabel);
+  toggle.title = strings.dimensions;
   const panel = element("div", "loupe");
   panel.hidden = true;
   panel.setAttribute("aria-hidden", "true");
@@ -41,7 +67,12 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
     const rgb = rgbAt(x, y);
     const coordinates = strings.coordinates(x, y);
     const channels = strings.rgb(...rgb);
-    if (readoutPosition.textContent !== coordinates) readoutPosition.textContent = coordinates;
+    if (readoutPosition.textContent !== coordinates) {
+      readoutPosition.textContent = coordinates;
+      cursor?.setAttribute("transform", `translate(${x + 0.5} ${y + 0.5})`);
+      panel.classList.toggle("loupe-left", x >= SCREEN_WIDTH / 2);
+      panel.classList.toggle("loupe-top", y >= SCREEN_HEIGHT / 2);
+    }
     if (readoutColor.textContent !== channels) {
       readoutColor.textContent = channels;
       swatch.style.backgroundColor = `rgb${channels}`;
@@ -67,8 +98,6 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
     const bounds = screen.getBoundingClientRect();
     x = Math.max(0, Math.min(SCREEN_WIDTH - 1, Math.floor((event.clientX - bounds.left) * SCREEN_WIDTH / bounds.width)));
     y = Math.max(0, Math.min(SCREEN_HEIGHT - 1, Math.floor((event.clientY - bounds.top) * SCREEN_HEIGHT / bounds.height)));
-    panel.classList.toggle("loupe-left", x >= SCREEN_WIDTH / 2);
-    panel.classList.toggle("loupe-top", y >= SCREEN_HEIGHT / 2);
     refresh();
   }
 
@@ -102,17 +131,27 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
   });
   screen.addEventListener("pointerleave", hide);
   screen.addEventListener("pointercancel", hide);
+  screen.addEventListener("blur", hide);
   screen.addEventListener("pointerup", (event) => {
     if (event.pointerType === "touch") hide();
   });
   screen.addEventListener("contextmenu", (event) => event.preventDefault());
 
-  bezel.append(panel);
+  bezel.append(grid, panel);
   refresh();
   return {
     readout,
+    toggle,
     refresh,
+    hide,
+    center() {
+      x = SCREEN_WIDTH / 2;
+      y = SCREEN_HEIGHT / 2;
+      panel.hidden = false;
+      refresh();
+    },
     move(dx: number, dy: number) {
+      panel.hidden = false;
       x = Math.max(0, Math.min(SCREEN_WIDTH - 1, x + dx));
       y = Math.max(0, Math.min(SCREEN_HEIGHT - 1, y + dy));
       refresh();

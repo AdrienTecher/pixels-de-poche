@@ -31,6 +31,7 @@ export function createEditor(parent: HTMLElement, code: string, changed: (source
     extensions: [
       minimalSetup,
       lineNumbers(),
+      EditorView.lineWrapping,
       python(),
       syntaxHighlighting(pythonHighlight),
       indentUnit.of("    "),

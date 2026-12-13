@@ -17,7 +17,8 @@ interface WorkspaceOptions {
 export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptions) {
   const result = createRuntime();
   const runtime = result.ok ? result.value : undefined;
-  const calculator = createCalculator(result);
+  const firstPixel = id === "00-bienvenue";
+  const calculator = createCalculator(result, { grid: firstPixel });
   const console = createConsole();
   const editorPane = element("section", "editor-pane");
   editorPane.setAttribute("aria-label", strings.editor);
@@ -31,7 +32,7 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
   function reportSave(saved: boolean) {
     warning.textContent = saved ? "" : strings.unsaved;
   }
-  let running: { code: string; checking: boolean } | undefined;
+  let running: { code: string; checking: boolean; model: boolean } | undefined;
   let trial = savedTrial(id);
   const editor = createEditor(editorMount, trial?.code ?? savedCode(id, starter), (code) => {
     if (running?.checking) runtime?.stop();
@@ -45,9 +46,15 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
     }
   });
   const machinePane = element("div", "machine-pane");
-  machinePane.append(calculator.node, console.node);
+  const modelBar = element("div", "model-bar");
+  modelBar.hidden = true;
+  modelBar.append(
+    element("strong", "", strings.model),
+    button(strings.runMine, () => execute({ focusScreen: true }), "button button-small"),
+  );
+  machinePane.append(modelBar, calculator.node, console.node);
 
-  const runButton = button(strings.run, () => execute(undefined, true), "button button-primary");
+  const runButton = button(strings.run, () => execute({ focusScreen: true }), "button button-primary");
   runButton.setAttribute("aria-keyshortcuts", "Control+Enter Meta+Enter");
   runButton.title = strings.runShortcut;
   const stopButton = button(strings.stop, () => runtime?.stop());
@@ -59,8 +66,7 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
   const fileActions = element("div", "file-actions");
   const reset = button(strings.reset, () => {
     if (!window.confirm(strings.confirmReset)) return;
-    runtime?.stop();
-    console.clear();
+    clearOutput();
     editor.replace(starter);
   }, "button button-small");
   const download = button(strings.download, () => {
@@ -107,9 +113,15 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
   updateTrialBar();
   editorPane.append(toolbar, trialBar, editorKeys, editorMount, fileActions, feedback, warning);
 
-  function openDraft(next: Trial | undefined) {
+  function clearOutput() {
     runtime?.stop();
     console.clear();
+    modelBar.hidden = true;
+    calculator.clear();
+  }
+
+  function openDraft(next: Trial | undefined) {
+    clearOutput();
     feedback.textContent = "";
     trial = next;
     reportSave(saveTrial(id, next));
@@ -140,13 +152,18 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
           break;
         }
         const info = running ? withIndentationHint(event.error, running.code) : event.error;
-        if (info.type !== "LoadError" && running?.code === editor.code) editor.highlight(info.line, !running.checking);
+        if (info.type !== "LoadError" && running?.code === editor.code && !running.model) {
+          editor.highlight(info.line, !running.checking);
+        }
         console.error(info);
         if (running?.checking) onCheck?.(false, errorHint(info));
         break;
       }
       case "check": onCheck?.(event.passed, event.message); break;
       case "exit":
+        if (firstPixel && event.reason === "done" && !running?.checking && running?.code === starter) {
+          calculator.centerLoupe();
+        }
         if (running?.checking && event.reason === "stopped") onCheck?.(false, strings.checkStopped);
         running = undefined;
         stopButton.setAttribute("aria-disabled", "true");
@@ -154,7 +171,14 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
     }
   });
 
-  function execute(check?: string, focusScreen = false) {
+  function focusScreen() {
+    calculator.focus();
+    machinePane.scrollIntoView({ block: "nearest" });
+  }
+
+  function execute({ check, focusScreen: show, model }: { check?: string; focusScreen?: boolean; model?: string } = {}) {
+    modelBar.hidden = model === undefined;
+    if (show) focusScreen();
     if (!result.ok) {
       const message = result.error === "not-isolated" ? strings.runtimeUnavailable : strings.unavailable[result.error][0];
       console.clear();
@@ -163,14 +187,13 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
       return;
     }
     const runtime = result.value;
-    if (focusScreen) calculator.focus();
     runtime.stop();
     editor.highlight(null);
     console.clear();
     calculator.sweep();
     stopButton.setAttribute("aria-disabled", "false");
-    const code = editor.code;
-    running = { code, checking: check !== undefined };
+    const code = model ?? editor.code;
+    running = { code, checking: check !== undefined, model: model !== undefined };
     runtime.run(code, check === undefined ? undefined : { check });
   }
 
@@ -184,9 +207,11 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
   return {
     editorPane,
     machinePane,
-    execute,
+    verify(check: string) { execute({ check }); },
+    stop() { runtime?.stop(); },
+    showModel(model: string) { execute({ focusScreen: true, model }); },
     focusEditor() { editor.focus(); },
-    focusScreen() { calculator.focus(); },
+    focusScreen,
     loadSolution(solution: string) { tryCode(solution, "solution"); },
     trySnippet(code: string) { tryCode(code, "example"); },
     dispose() {
@@ -200,6 +225,24 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
 }
 
 export function attachSnippets(content: HTMLElement, trySnippet: (code: string) => void) {
+  for (const snippet of content.querySelectorAll<HTMLElement>(".code-example")) {
+    const pre = snippet.querySelector("pre");
+    const load = snippet.querySelector("button");
+    if (!pre || !load) continue;
+    const tools = element("div", "snippet-tools");
+    tools.append(load);
+    if ((pre.textContent?.split("\n").length ?? 0) > 18) {
+      pre.classList.add("folded-code");
+      const toggle = button(strings.expandCode, () => {
+        const folded = pre.classList.toggle("folded-code");
+        toggle.textContent = folded ? strings.expandCode : strings.collapseCode;
+        toggle.setAttribute("aria-expanded", String(!folded));
+      }, "text-button");
+      toggle.setAttribute("aria-expanded", "false");
+      tools.append(toggle);
+    }
+    snippet.prepend(tools);
+  }
   content.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
     const snippet = event.target.closest<HTMLButtonElement>("button[data-snippet]");

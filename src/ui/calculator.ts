@@ -16,7 +16,7 @@ const directions = new Map<string, [number, number]>([
   ["ArrowLeft", [-1, 0]], ["ArrowUp", [0, -1]], ["ArrowDown", [0, 1]], ["ArrowRight", [1, 0]],
 ]);
 
-export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, playing = false) {
+export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, { playing = false, grid = false } = {}) {
   const runtime = result.ok ? result.value : undefined;
   const node = element("section", "calculator");
   node.setAttribute("aria-label", strings.screen);
@@ -36,7 +36,7 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, pl
   const frame = new ImageData(SCREEN_WIDTH, SCREEN_HEIGHT);
   frame.data.fill(255);
   context?.putImageData(frame, 0, 0);
-  const loupe = playing ? undefined : createLoupe(screen, bezel, frame);
+  const loupe = playing ? undefined : createLoupe(screen, bezel, frame, grid && result.ok);
   const scan = element("span", "screen-scan");
   scan.setAttribute("aria-hidden", "true");
   bezel.append(scan);
@@ -65,13 +65,13 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, pl
       context?.putImageData(frame, 0, 0);
       loupe?.refresh();
     }
-    raf = requestAnimationFrame(paint);
+    // One last paint after exit catches even a one-instruction program.
+    raf = runtime.running ? requestAnimationFrame(paint) : 0;
   }
-  if (runtime) raf = requestAnimationFrame(paint);
 
   if (loupe) {
     const footer = element("div", "screen-footer");
-    footer.append(loupe.readout, element("span", "screen-dimensions", strings.dimensions));
+    footer.append(loupe.readout, loupe.toggle);
     node.append(footer);
   }
 
@@ -99,6 +99,11 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, pl
     if (held.has(source)) return;
     held.set(source, keys);
     keys.forEach(updateKey);
+    if (!runtime?.running && !source.startsWith("keyboard:")) {
+      for (const [arrow, delta] of directions) {
+        if (keyboardKeys.get(arrow)?.some((key) => keys.includes(key))) loupe?.move(...delta);
+      }
+    }
   }
 
   function release(source: string) {
@@ -176,6 +181,12 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, pl
 
   screen.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!runtime?.running && loupe && event.key === "Home") {
+      event.preventDefault();
+      loupe.center();
+      return;
+    }
+    if (!runtime?.running && event.key === "Escape") loupe?.hide();
     const keys = keyboardKeys.get(event.key);
     if (keys === undefined) return;
     event.preventDefault();
@@ -192,8 +203,17 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, pl
 
   return {
     node,
-    focus() { screen.focus(); },
+    focus() { screen.focus({ preventScroll: true }); },
+    centerLoupe() { loupe?.center(); },
+    clear() {
+      frame.data.fill(255);
+      context?.putImageData(frame, 0, 0);
+      generation = runtime?.readFrame().generation;
+      loupe?.refresh();
+    },
     sweep() {
+      if (!raf) raf = requestAnimationFrame(paint);
+      loupe?.hide();
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       scan.getAnimations().forEach((animation) => animation.cancel());
       scan.animate([

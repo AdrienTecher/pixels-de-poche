@@ -31,10 +31,11 @@ const app = document.querySelector("#app");
 if (app) {
   const header = element("header", "site-header");
   const bar = element("div", "site-bar");
-  const brand = link(strings.site, routes.home, "wordmark");
+  const brand = link("", routes.home, "wordmark");
+  brand.setAttribute("aria-label", strings.site);
   const mark = element("span", "brand-mark");
   mark.setAttribute("aria-hidden", "true");
-  brand.prepend(mark);
+  brand.append(mark, element("span", "brand-name", strings.site));
   const nav = element("nav", "site-nav");
   nav.setAttribute("aria-label", strings.navigation);
   const sandbox = link(strings.sandbox, routes.sandbox);

@@ -21,7 +21,7 @@ function coverFor({ id }: Project) {
 function play(project: Project, dialog: HTMLDialogElement) {
   const { game } = project;
   const result = createRuntime();
-  const calculator = createCalculator(result, true);
+  const calculator = createCalculator(result, { playing: true });
   const title = element("h2", "", game.title);
   title.id = "game-title";
   const close = button("×", () => dialog.close(), "button close-game");

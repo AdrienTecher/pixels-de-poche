@@ -1,7 +1,10 @@
 import type { RenderedLesson } from "virtual:lessons";
 import { button, element, link } from "../dom.ts";
-import { markProgress } from "../progress.ts";
+import { createPanelNav } from "../panel-nav.ts";
+import { createPrediction } from "../prediction.ts";
+import { markProgress, progressFor } from "../progress.ts";
 import { routes } from "../router.ts";
+import { lessonSprite } from "../sprite.ts";
 import { strings } from "../strings.ts";
 import { attachSnippets, createWorkspace } from "../workspace.ts";
 
@@ -11,85 +14,114 @@ export function lessonPage(lesson: RenderedLesson, lessons: RenderedLesson[]) {
 
   const heading = element("div", "lesson-heading");
   const title = element("div");
-  title.append(
-    element("p", "lesson-position", strings.lessonPosition(lesson.order, lessons.length)),
-    element("h1", "", lesson.title),
-  );
+  const position = element("div", "lesson-meta");
+  const completed = element("span", "lesson-done", strings.progress.reussie);
+  completed.hidden = progressFor(lesson.id) !== "reussie";
+  position.append(element("p", "lesson-position", strings.lessonPosition(lesson.order, lessons.length)), completed);
+  title.append(position, element("h1", "", lesson.title));
   const index = lessons.indexOf(lesson);
   const previous = lessons[index - 1];
   const next = lessons[index + 1];
   const navigation = element("nav", "lesson-nav");
   navigation.setAttribute("aria-label", strings.course);
-  navigation.append(link(strings.backToCourse, routes.course, "back-to-course"));
+  const back = link("", routes.course, "back-to-course");
+  back.setAttribute("aria-label", strings.backToCourse);
+  back.append(element("span", "back-full", strings.backToCourse), element("span", "back-short", strings.course));
+  navigation.append(back);
   if (previous) navigation.append(link(strings.previous, routes.lesson(previous.id), "button button-small"));
   if (next) navigation.append(link(strings.next, routes.lesson(next.id), "button button-small"));
-  heading.append(title, navigation);
+  const identity = element("div", "lesson-identity");
+  identity.append(lessonSprite(lesson.id), title);
+  heading.append(identity, navigation);
 
   const prose = element("article", "lesson-prose");
   const body = element("div", "markdown");
   body.innerHTML = lesson.bodyHtml;
+  const prediction = createPrediction(lesson);
+  const firstHeading = body.querySelector("h2");
+  body.insertBefore(prediction, firstHeading);
   const challenge = element("section", "challenge");
+  const jump = button(strings.jumpToChallenge, () => {
+    challenge.focus({ preventScroll: true });
+    challenge.scrollIntoView({ block: "start" });
+  }, "text-button go-challenge");
+  position.append(jump);
   const statement = element("div", "markdown");
   statement.innerHTML = lesson.defiHtml;
   const result = element("p", "check-result");
   result.setAttribute("role", "status");
+  const onward = next
+    ? link(strings.nextLesson(next.title), routes.lesson(next.id), "button onward")
+    : link(strings.finishCourse, routes.device, "button onward");
+  onward.hidden = completed.hidden;
   const controls = element("div", "challenge-actions");
+  let checking = false;
 
-  function succeed() {
-    markProgress(lesson.id, "reussie");
-    result.className = "check-result check-success";
-    result.replaceChildren(element("span", "success-stamp", strings.success));
+  function setChecking(value: boolean) {
+    checking = value;
+    if (lesson.check) primary.textContent = value ? strings.cancelCheck : strings.verify;
+    result.className = "check-result";
+    result.textContent = value ? strings.checking : "";
+  }
+
+  function verdict(passed: boolean, message = "") {
+    setChecking(false);
+    if (passed) {
+      markProgress(lesson.id, "reussie");
+      completed.hidden = false;
+      result.classList.add("check-success");
+      result.append(element("span", "success-stamp", strings.success));
+      onward.hidden = false;
+    } else {
+      result.classList.add("check-failed");
+      result.textContent = message || strings.retry;
+    }
+    const bounds = challenge.getBoundingClientRect();
+    if (bounds.top < innerHeight && bounds.bottom > 0) {
+      (passed ? onward : result).scrollIntoView({ block: "nearest" });
+    }
   }
 
   const workspace = createWorkspace({
     id: lesson.id,
     starter: lesson.starter,
-    onCheck(passed, message) {
-      if (passed) succeed();
-      else {
-        result.className = "check-result check-failed";
-        result.textContent = message || strings.retry;
-      }
-      if (matchMedia("(max-width: 899px)").matches) {
-        const bounds = challenge.getBoundingClientRect();
-        if (bounds.top < window.innerHeight && bounds.bottom > 0) {
-          result.scrollIntoView({ block: "nearest" });
-        }
-      }
-    },
+    onCheck: verdict,
+    onEdit() { setChecking(false); },
   });
-  const primary = lesson.check === undefined
-    ? button(strings.complete, succeed, "button button-primary")
-    : button(strings.verify, () => {
-      result.className = "check-result";
-      result.textContent = "";
-      workspace.execute(lesson.check);
-    }, "button button-primary");
+  const primary = button(lesson.check ? strings.verify : strings.complete, () => {
+    if (!lesson.check) verdict(true);
+    else if (checking) workspace.stop();
+    else {
+      setChecking(true);
+      workspace.verify(lesson.check);
+    }
+  }, "button button-primary");
+  const hint = element("details", "hint");
+  hint.append(element("summary", "", strings.hint), element("p", "", lesson.hint));
+  const observation = element("p", "observation");
+  observation.append(element("strong", "", strings.observe), " ", lesson.observe);
+  const model = button(strings.showModel, () => workspace.showModel(lesson.solution), "button button-small");
   controls.append(primary, button(strings.showSolution, () => workspace.loadSolution(lesson.solution), "text-button"));
-  challenge.append(element("h2", "", strings.challenge), statement, controls, result);
-  prose.append(body, challenge);
+  challenge.append(element("h2", "", strings.challenge), statement, observation, model, hint, controls, result, onward);
+  prose.append(body);
   attachSnippets(prose, workspace.trySnippet);
 
+  const { editorPane, machinePane } = workspace;
+  const panelNav = createPanelNav([
+    { label: strings.lesson, node: prose },
+    { label: strings.code, node: editorPane, focus: workspace.focusEditor },
+    { label: strings.output, node: machinePane, focus: workspace.focusScreen },
+    { label: strings.challenge, node: challenge },
+  ]);
   const layout = element("div", "workspace lesson-workspace");
-  const wide = matchMedia("(min-width: 1280px)");
-  const medium = matchMedia("(min-width: 900px)");
-  function orderColumns() {
-    const { editorPane, machinePane } = workspace;
-    const order = wide.matches ? [prose, editorPane, machinePane]
-      : medium.matches ? [prose, machinePane, editorPane] : [machinePane, editorPane, prose];
-    const focused = document.activeElement;
-    for (const panel of order) layout.append(panel);
-    if (focused instanceof HTMLElement && layout.contains(focused)) focused.focus({ preventScroll: true });
-  }
-  orderColumns();
-  wide.addEventListener("change", orderColumns);
-  medium.addEventListener("change", orderColumns);
-  node.append(heading, layout);
+  const tools = element("div", "lesson-tools");
+  tools.append(editorPane, machinePane);
+  layout.append(prose, tools, challenge);
+  node.append(heading, panelNav.node, layout);
   return {
     node,
     dispose() {
-      wide.removeEventListener("change", orderColumns);
-      medium.removeEventListener("change", orderColumns);
+      panelNav.dispose();
       workspace.dispose();
     },
   };

@@ -13,32 +13,69 @@
 }
 .editor-pane { grid-area: editor; min-width: 0; }
 .lesson-prose { grid-area: prose; }
-.lesson-workspace { grid-template-areas: "machine" "editor" "prose"; }
+.lesson-workspace {
+  grid-template-areas: "prose" "editor" "machine" "challenge";
+  --tools-top: 1rem;
+}
+.challenge { grid-area: challenge; }
+.lesson-tools { display: contents; }
 .sandbox-workspace { grid-template-areas: "machine" "editor"; }
 
 @media (min-width: 900px) {
   .lesson-workspace {
     grid-template-columns: minmax(0, 1fr) minmax(380px, 1.05fr);
-    grid-template-areas: "prose machine" "prose editor";
-    grid-template-rows: auto 1fr;
+    grid-template-areas: "prose tools" "challenge tools";
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .lesson-tools {
+    display: grid;
+    grid-area: tools;
+    grid-template-areas: "editor" "machine";
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    min-width: 0;
+    position: sticky;
+    top: var(--tools-top);
+    align-items: start;
+    max-height: calc(100dvh - 2 * var(--tools-top));
+    overflow-y: auto;
+    padding: 4px 8px 10px 4px;
+    margin: -4px -8px -10px -4px;
+    scrollbar-width: thin;
   }
   .sandbox-workspace {
     grid-template-columns: minmax(0, 1fr) minmax(370px, 0.75fr);
     grid-template-areas: "editor machine";
   }
 }
-@media (min-width: 1280px) {
+@media (min-width: 1160px) {
   .lesson-workspace {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr) minmax(356px, 0.95fr);
-    grid-template-areas: "prose editor machine";
-    grid-template-rows: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(724px, 1.95fr);
+  }
+  .lesson-tools {
+    grid-template-columns: minmax(0, 1fr) 356px;
+    grid-template-areas: "editor machine";
+    gap: clamp(1rem, 1.85vw, 1.8rem);
   }
 }
 
-.calculator, .console {
+.calculator, .console, .model-bar {
   width: min(100%, 356px);
   /* The bezel, shell and their borders take 36px around the screen. */
   width: min(100%, max(356px, calc(round(down, 100% - 36px, 320px) + 36px)));
+}
+
+.model-bar:not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 auto;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 9px;
+  color: #2332a8;
+  font-size: 0.95rem;
+  background: #e2e5ff;
 }
 
 .calculator {
@@ -102,7 +139,25 @@
   font-variant-numeric: tabular-nums;
 }
 .screen-readout { display: flex; align-items: center; flex-wrap: wrap; gap: 0.22rem 0.38rem; }
-.screen-dimensions { white-space: nowrap; }
+.coordinate-grid {
+  position: absolute;
+  pointer-events: none;
+  inset: 6px;
+  color: var(--cobalt);
+  font: 600 12px var(--font-mono);
+}
+.coordinate-grid svg { display: block; width: 100%; height: 100%; }
+.coordinate-grid text { fill: currentColor; stroke: white; stroke-width: 3px; paint-order: stroke; }
+.grid-toggle {
+  background: var(--shell);
+  border: 1px solid var(--rule);
+  color: var(--ink-2);
+  font: 700 0.85rem var(--font-prose);
+  padding: 0.4rem 0.7rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.grid-toggle[aria-pressed="true"], .grid-toggle:hover { border-color: var(--cobalt); background: #ebecff; color: var(--cobalt); }
 .swatch { width: 0.72rem; height: 0.72rem; border: 1px solid var(--ink-2); border-radius: 2px; }
 
 .loupe {
@@ -237,6 +292,7 @@
   max-height: 62vh;
   overflow: auto;
 }
+.lesson-tools .cm-scroller { max-height: max(175px, min(62dvh, 100dvh - 16rem)); }
 .editor-mount .cm-editor.cm-focused { outline: var(--focus-ring); outline-offset: -2px; }
 .editor-mount .cm-content:focus { outline: none; }
 .editor-mount .cm-gutters { background: var(--raised-paper); color: var(--ink-2); border-color: var(--rule); }
@@ -287,10 +343,12 @@
   .d-pad { grid-template-columns: repeat(3, 44px); }
   .pad-key { min-width: 44px; min-height: 44px; }
   .key-back::before { inset-block: 7px; }
+  .grid-toggle, .file-actions .button, .editor-actions button, .model-bar button { min-height: 44px; }
 }
 @media (max-width: 370px) {
   .calculator { padding: 8px; }
-  .screen-dimensions { display: none; }
+  .loupe canvas { width: 99px; height: 99px; }
+  .loupe-caption { font-size: 0.64rem; }
   .pad-key { padding-inline: 0.4rem; }
 }
 @media (prefers-reduced-motion: reduce) {
