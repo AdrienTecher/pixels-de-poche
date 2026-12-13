@@ -1,7 +1,7 @@
 import { element } from "../dom.ts";
 import { routes } from "../router.ts";
 import { strings } from "../strings.ts";
-import { attachSnippets } from "../workspace.ts";
+import { attachSnippets } from "../snippets.ts";
 
 let queuedExample: string | undefined;
 

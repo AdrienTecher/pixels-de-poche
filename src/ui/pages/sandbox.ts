@@ -1,4 +1,4 @@
-import type { RenderedLesson } from "virtual:lessons";
+import type { CatalogEntry } from "virtual:catalog";
 import { coverFor, projects } from "../arcade.ts";
 import lighthouseArt from "../demo-frame.png";
 import lighthouse from "../demo.py?raw";
@@ -8,8 +8,9 @@ import { createPanelNav } from "../panel-nav.ts";
 import { strings } from "../strings.ts";
 import { createWorkspace } from "../workspace.ts";
 import { takeDeviceSnippet } from "./device.ts";
+import "../styles/sandbox.css";
 
-function examples(lessons: RenderedLesson[], load: (code: string) => void) {
+function examples(lessons: CatalogEntry[], load: (code: string) => void) {
   const shelf = element("div", "example-shelf");
   shelf.setAttribute("role", "group");
   shelf.setAttribute("aria-label", strings.exampleList);
@@ -28,7 +29,7 @@ function examples(lessons: RenderedLesson[], load: (code: string) => void) {
   return shelf;
 }
 
-export function sandboxPage(lessons: RenderedLesson[]) {
+export function sandboxPage(lessons: CatalogEntry[]) {
   const node = element("div", "sandbox-page");
   const layout = element("div", "workspace sandbox-workspace");
   const workspace = createWorkspace({ id: "bac-a-sable", starter: "" });

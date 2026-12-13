@@ -46,6 +46,8 @@ export const strings = {
   unsavedDrawing: "Ce navigateur ne sauvegarde pas ton dessin. Ouvre le programme et télécharge-le avant de quitter la page.",
   devicePage: "Sur ta calculatrice",
   pendingPage: "Page en préparation",
+  loading: "Ouverture de l’atelier…",
+  loadFailed: "Impossible d’ouvrir l’atelier. Vérifie ta connexion puis recharge la page.",
   missingPage: "Cette page n’existe pas",
   backToCourse: "Retour au parcours",
   progress: {

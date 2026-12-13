@@ -6,7 +6,8 @@ import { markProgress, progressFor } from "../progress.ts";
 import { routes } from "../router.ts";
 import { lessonSprite } from "../sprite.ts";
 import { strings } from "../strings.ts";
-import { attachSnippets, createWorkspace } from "../workspace.ts";
+import { attachSnippets } from "../snippets.ts";
+import { createWorkspace } from "../workspace.ts";
 
 export function lessonPage(lesson: RenderedLesson, lessons: RenderedLesson[]) {
   markProgress(lesson.id, "en-cours");

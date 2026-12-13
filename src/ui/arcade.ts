@@ -1,4 +1,4 @@
-import type { RenderedLesson } from "virtual:lessons";
+import type { CatalogEntry } from "virtual:catalog";
 import type { Game } from "../content/schema.ts";
 import { createRuntime } from "../runtime/index.ts";
 import { createCalculator } from "./calculator.ts";
@@ -8,8 +8,8 @@ import { routes } from "./router.ts";
 import { lessonSprite } from "./sprite.ts";
 import { strings } from "./strings.ts";
 
-type Project = RenderedLesson & { game: Game };
-export const projects = (lessons: RenderedLesson[]) =>
+type Project = CatalogEntry & { game: Game };
+export const projects = (lessons: CatalogEntry[]) =>
   lessons.filter((lesson): lesson is Project => !!lesson.game);
 
 const covers = import.meta.glob<string>("./art/*.png", { eager: true, import: "default" });
@@ -64,7 +64,7 @@ function play(project: Project, dialog: HTMLDialogElement) {
   };
 }
 
-export function createArcade(lessons: RenderedLesson[]) {
+export function createArcade(lessons: CatalogEntry[]) {
   const games = projects(lessons);
   const node = element("section", "arcade");
   node.setAttribute("aria-label", strings.arcade);

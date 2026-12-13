@@ -2,7 +2,7 @@ import type { Lesson } from "../content/schema.ts";
 import { button, element } from "./dom.ts";
 import { strings } from "./strings.ts";
 
-export function createPrediction({ id, prediction }: Lesson) {
+export function createPrediction({ id, prediction }: Pick<Lesson, "id" | "prediction">) {
   const panel = element("section", "prediction");
   const heading = element("h2", "", strings.predict);
   const question = element("p", "", prediction.question);

@@ -2,20 +2,17 @@ import "@fontsource/atkinson-hyperlegible/400.css";
 import "@fontsource/atkinson-hyperlegible/700.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/600.css";
-import lessons from "virtual:lessons";
+import catalog from "virtual:catalog";
 import pages from "virtual:pages";
-import { element, link } from "./ui/dom.ts";
+import { button, element, link } from "./ui/dom.ts";
 import { devicePage } from "./ui/pages/device.ts";
 import { homePage } from "./ui/pages/home.ts";
-import { lessonPage } from "./ui/pages/lesson.ts";
-import { sandboxPage } from "./ui/pages/sandbox.ts";
-import { currentRoute, routes } from "./ui/router.ts";
+import { currentRoute, routes, type Route } from "./ui/router.ts";
 import { strings } from "./ui/strings.ts";
 import "./ui/styles/tokens.css";
 import "./ui/styles/site.css";
 import "./ui/styles/home.css";
 import "./ui/styles/workspace.css";
-import "./ui/styles/sandbox.css";
 
 interface Page {
   node: HTMLElement;
@@ -26,6 +23,34 @@ function missingPage(): Page {
   const node = element("section", "device-page");
   node.append(element("h1", "", strings.missingPage), link(strings.backToCourse, routes.course));
   return { node };
+}
+
+function loadFailure(): Page {
+  const node = element("section", "device-page");
+  node.append(element("h1", "", strings.loadFailed), button(strings.reloadPage, () => location.reload()));
+  return { node };
+}
+
+// Importing the editor can take a moment on school Wi-Fi. Only mount a workspace
+// (and record progress) if this is still the requested route after the download.
+async function loadPage(route: Route): Promise<() => Page> {
+  switch (route.kind) {
+    case "home": return () => homePage(catalog);
+    case "device": return () => devicePage(pages["sur-ta-calculatrice"]);
+    case "sandbox": {
+      const { sandboxPage } = await import("./ui/pages/sandbox.ts");
+      return () => sandboxPage(catalog);
+    }
+    case "lesson": {
+      if (!catalog.some(({ id }) => id === route.id)) return missingPage;
+      const [{ lessonPage }, { default: lessons }] = await Promise.all([
+        import("./ui/pages/lesson.ts"), import("virtual:lessons"),
+      ]);
+      const lesson = lessons.find(({ id }) => id === route.id);
+      return lesson ? () => lessonPage(lesson, lessons) : missingPage;
+    }
+    default: return missingPage;
+  }
 }
 
 const app = document.querySelector("#app");
@@ -56,24 +81,23 @@ if (app) {
   app.append(skip, header, main);
 
   let page: Page | undefined;
-  function render(focus: boolean) {
+  let latest = 0;
+  async function render(focus: boolean) {
+    const request = ++latest;
+    const hash = location.hash;
     page?.dispose?.();
-    const route = currentRoute(location.hash);
+    page = undefined;
+    const route = currentRoute(hash);
     for (const [anchor, current] of [[brand, "home"], [sandbox, "sandbox"], [device, "device"]] as const) {
       if (route.kind === current) anchor.setAttribute("aria-current", "page");
       else anchor.removeAttribute("aria-current");
     }
-    switch (route.kind) {
-      case "home": page = homePage(lessons); break;
-      case "sandbox": page = sandboxPage(lessons); break;
-      case "device": page = devicePage(pages["sur-ta-calculatrice"]); break;
-      case "lesson": {
-        const lesson = lessons.find(({ id }) => id === route.id);
-        page = lesson ? lessonPage(lesson, lessons) : missingPage();
-        break;
-      }
-      default: page = missingPage();
-    }
+    const loading = element("p", "loading", strings.loading);
+    loading.setAttribute("role", "status");
+    main.replaceChildren(loading);
+    const mount = await loadPage(route).catch(() => loadFailure);
+    if (request !== latest || hash !== location.hash) return;
+    page = mount();
     main.replaceChildren(page.node);
     const heading = main.querySelector("h1");
     const title = heading?.textContent;
@@ -92,6 +116,6 @@ if (app) {
   }
 
   history.scrollRestoration = "manual";
-  render(false);
-  window.addEventListener("hashchange", () => render(true));
+  void render(false);
+  window.addEventListener("hashchange", () => { void render(true); });
 }

@@ -1,4 +1,4 @@
-import type { RenderedLesson } from "virtual:lessons";
+import type { CatalogEntry } from "virtual:catalog";
 import { createArcade, projects } from "../arcade.ts";
 import { element, link } from "../dom.ts";
 import { courseProgress, type Progress } from "../progress.ts";
@@ -6,7 +6,7 @@ import { routes } from "../router.ts";
 import { lessonSprite } from "../sprite.ts";
 import { strings } from "../strings.ts";
 
-function lessonCard(lesson: RenderedLesson, status: Progress | "new") {
+function lessonCard(lesson: CatalogEntry, status: Progress | "new") {
   const row = element("li");
   const card = link("", routes.lesson(lesson.id), "lesson-card");
   card.dataset.status = status;
@@ -22,7 +22,7 @@ function lessonCard(lesson: RenderedLesson, status: Progress | "new") {
   return row;
 }
 
-export function homePage(lessons: RenderedLesson[]) {
+export function homePage(lessons: CatalogEntry[]) {
   const { states, done, resume } = courseProgress(lessons);
   const started = resume && states[resume.id] === "en-cours";
   const node = element("div", "home-page");

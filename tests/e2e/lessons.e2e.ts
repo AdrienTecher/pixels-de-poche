@@ -144,3 +144,16 @@ test("a small screen starts with the lesson and can reach each panel without res
   await expect(editor).toHaveText("print(812)");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test("opening a folded example preserves every character of the worked Python", async ({ page }) => {
+  await page.goto("./#/lecon/12-serpentin");
+  await page.waitForFunction(() => crossOriginIsolated, undefined, { timeout: 20_000 });
+  const practice = page.locator(".code-example").last();
+  const toggle = practice.getByRole("button", { name: strings.expandCode });
+  await toggle.click();
+  await expect(practice.getByRole("button", { name: strings.collapseCode })).toHaveAttribute("aria-expanded", "true");
+  await practice.getByRole("button", { name: strings.collapseCode }).click();
+  await practice.getByRole("button", { name: strings.tryCode, exact: true }).click();
+  const trial = await page.evaluate(() => JSON.parse(localStorage.getItem("pdp:trial:12-serpentin")!));
+  expect(trial.code).toEqual(lessons.find(({ id }) => id === "12-serpentin")!.game!.code);
+});
