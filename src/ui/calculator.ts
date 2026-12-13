@@ -82,7 +82,7 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, { 
   if (loupe) {
     const footer = element("div", "screen-footer");
     footer.append(loupe.readout, loupe.toggle);
-    node.append(footer);
+    node.append(footer, loupe.picker);
   }
 
   const pad = element("div", "keypad");

@@ -49,7 +49,12 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
   readout.setAttribute("aria-live", "polite");
   const swatch = element("span", "swatch");
   swatch.setAttribute("aria-hidden", "true");
-  const readoutPosition = element("span");
+  const readoutPosition = button("", () => {
+    showPicker(picker.hasAttribute("hidden"));
+  }, "choose-pixel");
+  readoutPosition.title = strings.choosePixel;
+  readoutPosition.setAttribute("aria-expanded", "false");
+  readoutPosition.setAttribute("aria-controls", "pixel-picker");
   const readoutColor = element("span");
   readout.append(swatch, readoutPosition, readoutColor);
 
@@ -57,6 +62,64 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
   let y = SCREEN_HEIGHT / 2;
   let touch: number | undefined;
   let hold: number | undefined;
+
+  const picker = element("form", "pixel-picker");
+  picker.id = "pixel-picker";
+  picker.hidden = true;
+  picker.noValidate = true;
+  picker.setAttribute("aria-label", strings.choosePixel);
+  function field(axis: string, limit: number) {
+    const label = element("label", "", axis);
+    const input = element("input");
+    input.type = "number";
+    input.inputMode = "numeric";
+    input.min = "0";
+    input.max = String(limit - 1);
+    input.required = true;
+    label.append(input);
+    picker.append(label);
+    return input;
+  }
+  const column = field("x", SCREEN_WIDTH);
+  const row = field("y", SCREEN_HEIGHT);
+  const aim = element("button", "button button-small button-primary", strings.aim);
+  aim.type = "submit";
+  const close = button("×", () => showPicker(false), "button button-small");
+  close.setAttribute("aria-label", strings.close);
+  const error = element("p", "coordinate-error");
+  error.setAttribute("role", "status");
+  picker.append(aim, close, error);
+
+  function showPicker(visible: boolean) {
+    picker.hidden = !visible;
+    readoutPosition.setAttribute("aria-expanded", String(visible));
+    error.textContent = "";
+    if (visible) {
+      column.value = String(x);
+      row.value = String(y);
+      column.focus();
+      column.select();
+    } else readoutPosition.focus({ preventScroll: true });
+  }
+  picker.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") showPicker(false);
+  });
+  picker.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const invalid = [column, row].find((input) => !input.validity.valid);
+    if (invalid) {
+      error.textContent = strings.invalidPixel;
+      invalid.focus();
+      return;
+    }
+    x = column.valueAsNumber;
+    y = row.valueAsNumber;
+    showPicker(false);
+    screen.focus({ preventScroll: true });
+    screen.scrollIntoView({ block: "nearest" });
+    panel.hidden = false;
+    refresh();
+  });
 
   function rgbAt(column: number, row: number): [number, number, number] {
     const index = (row * SCREEN_WIDTH + column) * 4;
@@ -69,6 +132,7 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
     const channels = strings.rgb(...rgb);
     if (readoutPosition.textContent !== coordinates) {
       readoutPosition.textContent = coordinates;
+      readoutPosition.setAttribute("aria-label", `${coordinates} · ${strings.choosePixel}`);
       cursor?.setAttribute("transform", `translate(${x + 0.5} ${y + 0.5})`);
       panel.classList.toggle("loupe-left", x >= SCREEN_WIDTH / 2);
       panel.classList.toggle("loupe-top", y >= SCREEN_HEIGHT / 2);
@@ -142,6 +206,7 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
   return {
     readout,
     toggle,
+    picker,
     refresh,
     hide,
     center() {

@@ -129,6 +129,9 @@ export const strings = {
   dimensions: "320 × 222 px",
   grid: "Repère",
   gridLabel: "Repère sur l’écran de 320 × 222 pixels",
+  aim: "Viser",
+  choosePixel: "Choisir un pixel à la loupe",
+  invalidPixel: "Entre deux nombres entiers. x va de 0 à 319 et y de 0 à 221.",
   screenKeys: [
     "Sur l’écran : flèches pour jouer, Entrée = EXE et OK, Espace = OK.",
     "Échap arrête le programme (BACK). Retour arrière = BACKSPACE.",

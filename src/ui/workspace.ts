@@ -188,7 +188,7 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
   const listeners = new AbortController();
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || (!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey) return;
-    if (event.target instanceof Element && event.target.closest("dialog[open]")) return;
+    if (event.target instanceof Element && event.target.closest("dialog[open], .pixel-picker")) return;
     event.preventDefault();
     if (!event.repeat) execute();
   }, { capture: true, signal: listeners.signal });

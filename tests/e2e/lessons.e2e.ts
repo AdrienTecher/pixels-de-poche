@@ -157,3 +157,29 @@ test("opening a folded example preserves every character of the worked Python", 
   const trial = await page.evaluate(() => JSON.parse(localStorage.getItem("pdp:trial:12-serpentin")!));
   expect(trial.code).toEqual(lessons.find(({ id }) => id === "12-serpentin")!.game!.code);
 });
+
+test("aim the loupe at a single pixel even when the screen is scaled down", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await start(page);
+  await page.getByRole("button", { name: strings.showModel }).click();
+  await expect.poll(() => pixel(page, 219, 50), { timeout: 10_000 }).toEqual([0, 0, 255, 255]);
+  await page.locator(".choose-pixel").click();
+  const picker = page.getByRole("form", { name: strings.choosePixel });
+  const x = picker.getByLabel("x", { exact: true });
+  const y = picker.getByLabel("y", { exact: true });
+  await x.fill("320");
+  await y.fill("50");
+  await picker.getByText(strings.aim, { exact: true }).click();
+  await expect(picker.getByRole("status")).toHaveText(strings.invalidPixel);
+  await expect(x).toBeFocused();
+  await x.fill("219");
+  await x.press("Enter");
+  await expect(picker).toBeHidden();
+  await expect(page.locator("canvas.screen")).toBeFocused();
+  const loupe = page.locator(".loupe");
+  await expect(loupe).toContainText("x 219 · y 50");
+  await expect(loupe).toContainText("(0, 0, 255)");
+  await page.keyboard.press("ArrowRight");
+  await expect(loupe).toContainText("(255, 255, 255)");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

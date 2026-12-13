@@ -43,7 +43,7 @@ Pour trouver `x`, compte les colonnes vers la droite, de 0 à 319. Pour trouver 
 
 Appuie sur **Exécuter** dans l’éditeur. Cherche le point rouge au centre de l’écran. Un seul pixel, c’est minuscule !
 
-Pour le voir à la loupe, passe la souris sur l’écran ou garde le doigt posé dessus. Quand le programme est terminé, les flèches déplacent la loupe d’un pixel. Le bouton **Repère** affiche ou masque la grille.
+Pour le voir à la loupe, passe la souris sur l’écran ou garde le doigt posé dessus. À l’arrêt, les flèches déplacent la loupe d’un pixel. **Repère** affiche ou masque la grille.
 
 La première ligne donne accès aux outils de dessin du module `kandinsky`. Avec `set_pixel(x, y, couleur)`, tu colories un seul pixel.
 
@@ -55,7 +55,7 @@ set_pixel(160, 111, color(255, 0, 0))
 
 `color(rouge, vert, bleu)` fabrique une couleur en mélangeant trois lumières, chacune de 0 à 255. Ici, rouge au maximum et rien d’autre : du rouge.
 
-Remplace `111` par `171` et relance. Le point a-t-il bougé comme tu l’avais prévu ?
+Remplace `111` par `171` et relance. Touche les coordonnées sous l’écran, entre `160` et `171`, puis choisis **Viser**. Le point a-t-il bougé comme tu l’avais prévu ?
 
 ## Tracer une ligne pixel après pixel
 
