@@ -185,6 +185,7 @@ indentation. Folding a long example leaves the full program available to « Essa
 ### Workspace (editor + calculator), shared by lesson and sandbox
 
 - CodeMirror 6, Python language, 4-space indent, line numbers, French aria labels.
+  Touch and narrow screens offer indent, outdent, undo and redo above the editor.
   Toolbar: Exécuter (Ctrl/Cmd+Entrée) · Arrêter · Recommencer le code (confirm) · Télécharger le .py
   · Copier. The pupil's code autosaves per lesson to localStorage (`pdp:code:<id>`); progress in
   `pdp:progress` (`{ [id]: "en-cours" | "reussie" }`), resume in `pdp:last-lesson`.

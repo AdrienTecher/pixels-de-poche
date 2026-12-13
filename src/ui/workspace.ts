@@ -100,7 +100,7 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
     reset.hidden = !!trial;
   }
   updateTrialBar();
-  editorPane.append(toolbar, trialBar, editorKeys, editorMount, fileActions, feedback, warning);
+  editorPane.append(toolbar, trialBar, editor.tools, editorKeys, editorMount, fileActions, feedback, warning);
 
   function clearOutput() {
     runtime?.stop();

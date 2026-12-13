@@ -210,6 +210,40 @@ test("Tab indents and Escape then Tab leaves the editor safely @ui-fix", async (
   expect(confirmations).toBe(0);
 });
 
+test("touch keys indent Python and keep undo within the open trial", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "Uses a touch viewport.");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openRuntimePage(page, lessonPath);
+  const tools = page.getByRole("group", { name: strings.editTools });
+  const undo = tools.getByRole("button", { name: strings.undoEdit });
+  const redo = tools.getByRole("button", { name: strings.redoEdit });
+  const code = "if True:\nprint(7)";
+  const indented = "if True:\n    print(7)";
+  const saved = () => page.evaluate((key) => localStorage.getItem(key), codeKey);
+  await expect(undo).toBeDisabled();
+  await enterCode(page, code);
+  await tools.getByText(strings.indent, { exact: true }).tap();
+  await expect(editor(page)).toBeFocused();
+  expect(await saved()).toBe(indented);
+  await undo.tap();
+  expect(await saved()).toBe(code);
+  await redo.tap();
+  expect(await saved()).toBe(indented);
+  await tools.getByText(strings.outdent, { exact: true }).tap();
+  expect(await saved()).toBe(code);
+  await undo.tap();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: strings.showSolution }).tap();
+  await expect(undo).toBeDisabled();
+  await expect(redo).toBeDisabled();
+  await page.getByRole("button", { name: strings.backToDraft }).tap();
+  await expect(undo).toBeDisabled();
+  expect(await saved()).toBe(indented);
+  await page.getByRole("button", { name: strings.run, exact: true }).tap();
+  await expect(page.getByRole("log")).toHaveText("7");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test("The run shortcut keeps subsequent typing in the editor @ui-fix", async ({ page }) => {
   await openRuntimePage(page, sandboxPath);
   await enterCode(page, "print('Salut !')\n");
