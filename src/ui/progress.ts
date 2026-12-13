@@ -18,12 +18,12 @@ function read(key: string) {
   }
 }
 
-function write(key: string, value: string | undefined): boolean {
+function write(key: string, value: string | undefined, onFailure: "remember" | "preserve" = "remember"): boolean {
   try {
     if (value === undefined) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
   } catch {
-    memory.set(key, value);
+    if (onFailure === "remember") memory.set(key, value);
     return false;
   }
   memory.delete(key);
@@ -73,9 +73,17 @@ export function saveCode(id: string, code: string) {
   return write(codeKey(id), code);
 }
 
+export function unsavedCode(id: string) {
+  return memory.has(codeKey(id)) || memory.has(trialKey(id));
+}
+
 export function savedDrawing() {
   const drawing = read(drawingKey);
   return isDrawing(drawing) ? drawing : mascot;
+}
+
+export function unsavedDrawing() {
+  return memory.has(drawingKey);
 }
 
 export function saveDrawing(pattern: string) {
@@ -102,4 +110,12 @@ export function savedTrial(id: string): Trial | undefined {
 
 export function saveTrial(id: string, trial: Trial | undefined) {
   return write(trialKey(id), trial && JSON.stringify(trial));
+}
+
+// Keeping an experiment is a transfer between two slots. If storage is full,
+// leave both versions intact, including a draft that only exists in memory.
+export function keepTrial(id: string, trial: Trial) {
+  if (!write(codeKey(id), trial.code, "preserve")) return false;
+  saveTrial(id, undefined);
+  return true;
 }

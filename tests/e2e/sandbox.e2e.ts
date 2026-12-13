@@ -138,8 +138,31 @@ test("when storage is blocked a drawing and the original code survive local navi
   await page.locator(".wordmark").click();
   await page.getByRole("link", { name: strings.sandbox }).click();
   await expect(editor).toHaveText("print(123)");
+  await expect(page.getByText(strings.unsaved, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: strings.draw }).click();
+  await expect(dialog.getByText(strings.unsavedDrawing)).toBeVisible();
   await expect(dialog.locator(".drawing-row")).toHaveText('dessin[0] = "60055000"');
+});
+
+test("a full browser keeps the trial and the original even after a reload", async ({ page }) => {
+  await open(page);
+  const editor = page.getByRole("textbox", { name: strings.editor });
+  await editor.click();
+  await page.keyboard.insertText("print(42)");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: strings.lighthouse }).click();
+  await expect(editor).toContainText("lumiere = (248, 216, 112)");
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => { throw new DOMException("Full", "QuotaExceededError"); };
+  });
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: strings.keepTrial }).click();
+  await expect(page.getByText(strings.keepFailed)).toBeVisible();
+  await expect(page.getByText(strings.kept)).toHaveCount(0);
+  await page.reload();
+  await expect(editor).toContainText("lumiere = (248, 216, 112)");
+  await page.getByRole("button", { name: strings.backToDraft }).click();
+  await expect(editor).toHaveText("print(42)");
 });
 
 test("Visual baseline — drawing in the sandbox", async ({ page }) => {

@@ -1,6 +1,6 @@
 import { button, element } from "./dom.ts";
 import { blank, drawingCode, mascot, paintLine, palette } from "./drawing.ts";
-import { savedDrawing, saveDrawing } from "./progress.ts";
+import { savedDrawing, saveDrawing, unsavedDrawing } from "./progress.ts";
 import { strings } from "./strings.ts";
 import type { createWorkspace } from "./workspace.ts";
 
@@ -82,6 +82,7 @@ export function createDrawingStudio(workspace: StudioTarget) {
   actions.append(undo, clear, model);
   const warning = element("p", "storage-warning");
   warning.setAttribute("role", "status");
+  if (unsavedDrawing()) warning.textContent = strings.unsavedDrawing;
   const empty = element("p", "empty-drawing", strings.emptyDrawing);
   const play = button(strings.drawingTry, () => {
     if (pattern === blank || !workspace.tryDrawing(drawingCode(pattern))) return;

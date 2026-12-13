@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  courseProgress, markProgress, progressFor, savedCode, saveCode, savedDrawing, saveDrawing, savedTrial, saveTrial,
+  courseProgress, keepTrial, markProgress, progressFor, savedCode, saveCode, savedDrawing, saveDrawing,
+  savedTrial, saveTrial, unsavedCode,
 } from "../../src/ui/progress.ts";
 import { blank, mascot } from "../../src/ui/drawing.ts";
 
@@ -79,9 +80,31 @@ describe("progress", () => {
     expect(saveCode("blocked", "print(1)")).toBe(false);
     expect(saveTrial("blocked", trial)).toBe(false);
     expect(savedTrial("blocked")).toEqual(trial);
+    expect(keepTrial("blocked", trial)).toBe(false);
+    expect(savedTrial("blocked")).toEqual(trial);
+    expect(unsavedCode("blocked")).toBe(true);
     saveTrial("blocked", undefined);
     expect(savedTrial("blocked")).toBeUndefined();
     expect(savedCode("blocked", "")).toBe("print(1)");
+  });
+
+  it("can retry a failed replacement without losing either saved version", () => {
+    const storage = localStorageWith();
+    const trial = { kind: "file", code: "print(2)", edited: true } as const;
+    saveCode("full", "print(1)");
+    saveTrial("full", trial);
+    const set = vi.spyOn(localStorage, "setItem").mockImplementationOnce(() => {
+      throw new DOMException("Full", "QuotaExceededError");
+    });
+    expect(keepTrial("full", trial)).toBe(false);
+    expect(savedCode("full", "")).toBe("print(1)");
+    expect(savedTrial("full")).toEqual(trial);
+    expect(unsavedCode("full")).toBe(false);
+    set.mockRestore();
+    expect(keepTrial("full", trial)).toBe(true);
+    expect(storage.get("pdp:code:full")).toBe(trial.code);
+    expect(storage.has("pdp:trial:full")).toBe(false);
+    expect(savedTrial("full")).toBeUndefined();
   });
 
   it("retains an empty drawing and ignores malformed local data", () => {

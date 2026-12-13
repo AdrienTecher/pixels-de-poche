@@ -111,6 +111,7 @@ export const strings = {
   discardTrial: "Abandonner les modifications de cet essai ? Ton code de départ reste disponible.",
   replaceDraft: "Remplacer ton code sauvegardé par cet essai ?",
   kept: "Cet essai est devenu ton code.",
+  keepFailed: "Le navigateur n’a pas pu remplacer ton code. Ton essai reste ouvert. Télécharge-le pour le garder.",
   unsaved: "Le navigateur bloque la sauvegarde. Télécharge ton fichier avant de quitter la page.",
   checkStopped: "Vérification interrompue. Vérifie que ton programme se termine.",
   editor: "Éditeur Python",

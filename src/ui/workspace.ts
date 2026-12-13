@@ -5,7 +5,7 @@ import { button, element } from "./dom.ts";
 import { createEditor } from "./editor.ts";
 import { errorHint, withIndentationHint } from "./error-hints.ts";
 import { exportButtons, type Program } from "./program.ts";
-import { savedCode, savedTrial, saveCode, saveTrial, type Trial } from "./progress.ts";
+import { keepTrial, savedCode, savedTrial, saveCode, saveTrial, unsavedCode, type Trial } from "./progress.ts";
 import { strings } from "./strings.ts";
 
 interface WorkspaceOptions {
@@ -30,9 +30,10 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
   warning.setAttribute("role", "status");
   const feedback = element("p", "editor-feedback");
   feedback.setAttribute("role", "status");
-  function reportSave(saved: boolean) {
-    warning.textContent = saved ? "" : strings.unsaved;
+  function reportSave() {
+    warning.textContent = unsavedCode(id) ? strings.unsaved : "";
   }
+  reportSave();
   let running: { code: string; checking: boolean; model: boolean } | undefined;
   let trial = savedTrial(id);
   const editor = createEditor(editorMount, trial?.code ?? savedCode(id, starter), (code) => {
@@ -41,10 +42,11 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
     onEdit?.();
     if (trial) {
       trial = { ...trial, code, edited: true };
-      reportSave(saveTrial(id, trial));
+      saveTrial(id, trial);
     } else {
-      reportSave(saveCode(id, code));
+      saveCode(id, code);
     }
+    reportSave();
   });
   const machinePane = element("div", "machine-pane");
   const modelBar = element("div", "model-bar");
@@ -80,9 +82,12 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
   }, "button button-small");
   const keep = button(strings.keepTrial, () => {
     if (!trial || !window.confirm(strings.replaceDraft)) return;
-    reportSave(saveCode(id, trial.code));
+    if (!keepTrial(id, trial)) {
+      feedback.textContent = strings.keepFailed;
+      return;
+    }
     trial = undefined;
-    saveTrial(id, undefined);
+    reportSave();
     updateTrialBar();
     feedback.textContent = strings.kept;
     editor.focus();
@@ -108,7 +113,8 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
     clearOutput();
     feedback.textContent = "";
     trial = next;
-    reportSave(saveTrial(id, next));
+    saveTrial(id, next);
+    reportSave();
     updateTrialBar();
     editor.open(next?.code ?? savedCode(id, starter));
     onEdit?.();
