@@ -79,11 +79,13 @@ test("draw with the keyboard, reload, run, steer and download without replacing 
   } finally {
     await page.keyboard.up("ArrowRight");
   }
-  await expect(editor).toContainText('"60000000",');
   const downloaded = page.waitForEvent("download");
   await page.getByRole("button", { name: strings.download }).click();
   const program = await downloaded;
-  expect(await readFile(await program.path(), "utf8")).toContain("if keydown(KEY_LEFT)");
+  // CodeMirror renders only the visible rows on a small screen.
+  const contents = await readFile(await program.path(), "utf8");
+  expect(contents).toContain('"60000000",');
+  expect(contents).toContain("if keydown(KEY_LEFT)");
   await page.getByRole("button", { name: strings.backToDraft }).click();
   await expect(editor).toHaveText(draft);
   await expect(page.getByRole("button", { name: strings.stop, exact: true })).toBeDisabled();
