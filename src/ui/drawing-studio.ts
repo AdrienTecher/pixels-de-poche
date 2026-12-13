@@ -1,10 +1,10 @@
 import { button, element } from "./dom.ts";
-import { blank, drawingCode, mascot, paintLine, palette } from "./drawing.ts";
+import { blank, drawingCode, drawingFromCode, mascot, paintLine, palette } from "./drawing.ts";
 import { savedDrawing, saveDrawing, unsavedDrawing } from "./progress.ts";
 import { strings } from "./strings.ts";
 import type { createWorkspace } from "./workspace.ts";
 
-type StudioTarget = Pick<ReturnType<typeof createWorkspace>, "stop" | "tryDrawing" | "run">;
+type StudioTarget = Pick<ReturnType<typeof createWorkspace>, "code" | "stop" | "tryDrawing" | "run">;
 const swatches = palette.map((rgb) => `rgb(${rgb.join(",")})`);
 
 function thumbnail() {
@@ -32,8 +32,14 @@ export function createDrawingStudio(workspace: StudioTarget) {
   const history: string[] = [];
   const dialog = element("dialog", "drawing-studio");
   const preview = thumbnail();
+  const fromCode = thumbnail();
+  let imported: string | undefined;
   const open = button(strings.draw, () => {
     workspace.stop();
+    imported = drawingFromCode(workspace.code);
+    load.hidden = imported === undefined || imported === pattern;
+    if (imported) fromCode.paint(imported);
+    load.setAttribute("aria-disabled", "false");
     dialog.showModal();
     dialog.scrollTop = 0;
   }, "button draw-button");
@@ -80,6 +86,10 @@ export function createDrawingStudio(workspace: StudioTarget) {
   const model = button(strings.drawingRestore, () => replace(mascot), "button button-small");
   const actions = element("div", "drawing-actions");
   actions.append(undo, clear, model);
+  const load = button(strings.loadDrawing, () => {
+    if (imported !== undefined) replace(imported);
+  }, "button button-small load-drawing");
+  load.prepend(fromCode.icon);
   const warning = element("p", "storage-warning");
   warning.setAttribute("role", "status");
   if (unsavedDrawing()) warning.textContent = strings.unsavedDrawing;
@@ -112,6 +122,7 @@ export function createDrawingStudio(workspace: StudioTarget) {
     preview.paint(pattern === blank ? mascot : pattern);
     undo.setAttribute("aria-disabled", String(!history.length));
     clear.setAttribute("aria-disabled", String(pattern === blank));
+    load.setAttribute("aria-disabled", String(pattern === imported));
     empty.hidden = pattern !== blank;
     play.disabled = pattern === blank;
   }
@@ -255,7 +266,7 @@ export function createDrawingStudio(workspace: StudioTarget) {
   const tools = element("div", "drawing-tools");
   const paletteTitle = element("div", "palette-title");
   paletteTitle.append(element("strong", "", strings.palette), selected);
-  tools.append(paletteTitle, paletteBar, actions, help, warning, empty, play);
+  tools.append(paletteTitle, paletteBar, actions, load, help, warning, empty, play);
   const body = element("div", "studio-body");
   body.append(art, tools);
   dialog.append(header, element("p", "drawing-intro", strings.drawingIntro), body);

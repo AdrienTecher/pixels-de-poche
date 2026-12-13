@@ -174,7 +174,10 @@ indentation. Folding a long example leaves the full program available to « Essa
   lighthouse (`src/ui/demo.py`). A local UTF-8 `.py` file up to 1 MB opens as a trial.
   Running it requires a separate action. The 8 × 8 drawing grid uses digits 0 through 7
   for eight RGB565 colours, with 0 for blank space. A drag is one undo step. Playing
-  creates editable Python using the same functions taught in the course.
+  creates editable Python using the same functions taught in the course. If the editor
+  contains a different eight-row `dessin` in the same format, an optional import brings
+  just the digits back to the grid in one undoable step. Playing from the grid always
+  builds a fresh program from the palette and rows.
 - **Sur ta calculatrice** uses `content/pages/sur-ta-calculatrice.md`. Opening it from
   a lesson or sandbox brings along only the open editor text for preview, copy and download.
   A fresh visit displays the guide alone. The site has no account, upload or USB API.

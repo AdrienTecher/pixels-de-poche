@@ -19,6 +19,25 @@ export function isDrawing(pattern: unknown): pattern is string {
   return typeof pattern === "string" && /^[0-7]{64}$/.test(pattern);
 }
 
+// Only read the literal rows emitted by this studio. A reopened Python file
+// may contain arbitrary text. No expression or other code travels to the grid.
+export function drawingFromCode(source: string): string | undefined {
+  const start = /^dessin[ \t]*=[ \t]*\[[ \t]*\n/gm;
+  const match = start.exec(source);
+  if (!match) return;
+  const offset = start.lastIndex;
+  if (start.test(source)) return;
+  const lines = source.slice(offset).split("\n", 10);
+  if (lines[8]?.trim() !== "]") return;
+  let pattern = "";
+  for (let i = 0; i < 8; i++) {
+    const row = /^(["'])([0-7]{8})\1(,?)$/.exec(lines[i]!.trim());
+    if (!row || (i < 7 && !row[3])) return;
+    pattern += row[2];
+  }
+  return pattern;
+}
+
 // Connect consecutive pointer samples, including when a quick swipe skips cells.
 export function paintLine(pattern: string, from: number, to: number, ink: number) {
   const x = from % 8;

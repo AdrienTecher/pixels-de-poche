@@ -52,6 +52,7 @@ export const strings = {
   drawingUndo: "Annuler",
   drawingClear: "Effacer",
   drawingRestore: "Modèle",
+  loadDrawing: "Reprendre le dessin du code",
   emptyDrawing: "Colorie au moins une case pour jouer.",
   unsavedDrawing: "Ce navigateur ne sauvegarde pas ton dessin. Ouvre le programme et télécharge-le avant de quitter la page.",
   devicePage: "Sur ta calculatrice",

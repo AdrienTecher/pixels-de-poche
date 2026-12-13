@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
+import { drawingCode, mascot } from "../../src/ui/drawing.ts";
 import { strings } from "../../src/ui/strings.ts";
 
 async function open(page: Page) {
@@ -171,6 +172,34 @@ test("Visual baseline — drawing in the sandbox", async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot("drawing.png", { animations: "disabled" });
+});
+
+test("reopen a character, undo its import and play only the regenerated drawing", async ({ page }) => {
+  await open(page);
+  const file = drawingCode("6" + mascot.slice(1));
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "personnage.py", mimeType: "text/x-python", buffer: Buffer.from("print(812)\n" + file),
+  });
+  await expect(page.getByText(strings.readFileFirst)).toBeVisible();
+  await page.getByRole("button", { name: strings.draw }).click();
+  const dialog = page.getByRole("dialog", { name: strings.drawing });
+  const load = dialog.getByRole("button", { name: strings.loadDrawing });
+  const row = dialog.locator(".drawing-row");
+  await expect(row).toHaveText('dessin[0] = "00055000"');
+  await load.click();
+  await expect(row).toHaveText('dessin[0] = "60055000"');
+  await expect(load).toBeDisabled();
+  await dialog.getByRole("button", { name: strings.drawingUndo }).click();
+  await expect(row).toHaveText('dessin[0] = "00055000"');
+  await load.click();
+  await dialog.getByRole("button", { name: strings.drawingTry }).click();
+  await expect.poll(() => pixel(page, 144, 95), { timeout: 10_000 }).toEqual([255, 101, 74, 255]);
+  await expect(page.getByRole("log")).toHaveText(strings.consoleEmpty);
+  await expect(page.getByRole("textbox", { name: strings.editor })).not.toContainText("print(812)");
+  await page.reload();
+  await page.getByRole("button", { name: strings.draw }).click();
+  await expect(row).toHaveText('dessin[0] = "60055000"');
+  await expect(load).toBeHidden();
 });
 
 test("reopen a local file as an unexecuted trial and return to the original draft", async ({ page }) => {

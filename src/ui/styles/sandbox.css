@@ -156,6 +156,8 @@ body:has(.drawing-studio[open]) { overflow: hidden; }
 .ink[aria-pressed=true] { box-shadow: 0 0 0 2px var(--shell), 0 0 0 4px var(--ink); }
 .ink:focus-visible { outline-offset: -5px; outline-color: currentColor; }
 .drawing-actions button { min-height: 44px; flex: 1; padding-inline: 0.25rem; }
+.load-drawing { width: 100%; gap: 0.7rem; min-height: 44px; }
+.load-drawing canvas { width: 24px; height: 24px; }
 .drawing-keys, .empty-drawing, .drawing-tools .storage-warning {
   font-size: 0.93rem;
   line-height: 1.35;

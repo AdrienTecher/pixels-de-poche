@@ -202,6 +202,7 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
   return {
     editorPane,
     machinePane,
+    get code() { return editor.code; },
     program(title: string, origin: string): Program {
       return { ...script(), title, origin, label: trial && strings[trial.kind] };
     },
