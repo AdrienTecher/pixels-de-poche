@@ -13,6 +13,7 @@
     "golden": "node --experimental-strip-types scripts/golden.ts",
     "check": "pnpm typecheck && pnpm test && pnpm lint:content && pnpm golden",
     "e2e": "playwright test",
+    "covers": "node --experimental-strip-types scripts/covers.ts",
     "font-atlas": "node --experimental-strip-types scripts/build-font-atlas.ts",
     "smoke:runtime": "playwright test --config tests/runtime-smoke/playwright.config.ts",
     "smoke:live": "playwright test --config tests/live/playwright.config.ts"
