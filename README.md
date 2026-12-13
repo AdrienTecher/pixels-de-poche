@@ -33,6 +33,13 @@ the isolation headers locally. No packages or network access are needed to play 
 External NumWorks links require a connection. Local drafts belong to this browser profile
 and address, so download the Python file before switching computers or browser profiles.
 
+On shared machines, start with `python3 pixels-de-poche.zip --classe` or open
+`?mode=classe` in a fresh tab. The course footer offers the same option. This mode keeps
+drafts, trials, drawings and progress in the tab's session storage. Reloading that tab
+retains work. Use the footer link for the next pupil, download the script and close the
+previous tab. Duplicating or restoring a tab can restore its data too. For confidentiality,
+use separate browser profiles.
+
 ## Hosting
 
 The site is static and deployed to GitHub Pages by `.github/workflows/pages.yml`. Pages cannot

@@ -20,5 +20,11 @@ Sur un ordinateur partagé, une autre personne qui utilise ton profil peut les v
 Clique sur « Télécharger le .py » pour emporter ton code. Choisis le même navigateur
 et la même adresse pour retrouver ta progression.
 
+Sur un poste partagé, ajoute --classe à la commande de départ.
+Par exemple, sous Windows, tape    py pixels-de-poche.zip --classe
+Chaque élève commence dans un nouvel onglet. Le bouton au bas du parcours
+en ouvre un pour l’élève suivant. Télécharge ton fichier puis ferme ton onglet.
+Évite de dupliquer ou de restaurer un onglet, car il peut garder le code précédent.
+
 Cette copie fonctionne sans Internet. Les liens vers NumWorks et le transfert
 par leur site nécessitent une connexion. La page locale ne transmet pas ton code.

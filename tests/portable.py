@@ -58,6 +58,31 @@ class PortableTest(unittest.TestCase):
             finally:
                 server.terminate()
 
+    def test_classroom_routing(self):
+        with subprocess.Popen(
+            [sys.executable, str(ARCHIVE), "--port", "0", "--no-browser", "--classe"],
+            stdout=subprocess.PIPE,
+            text=True,
+        ) as server:
+            try:
+                url = urlsplit(server.stdout.readline().strip().split(" ")[-1])
+                self.assertEqual(url.query, "mode=classe")
+                client = HTTPConnection(url.hostname, url.port, timeout=5)
+                for path in ["/", "/index.html", "/?mode=autre"]:
+                    client.request("GET", path)
+                    response = client.getresponse()
+                    self.assertEqual(response.status, 302)
+                    self.assertEqual(response.getheader("Location"), "/?mode=classe")
+                    self.assertEqual(response.read(), b"")
+                for path in ["/?mode=classe", "/index.html?mode=classe", "/poche.svg"]:
+                    client.request("GET", path)
+                    response = client.getresponse()
+                    self.assertEqual(response.status, 200)
+                    self.assertTrue(response.read())
+                client.close()
+            finally:
+                server.terminate()
+
     def test_extracted_launcher_refuses_a_damaged_copy(self):
         with tempfile.TemporaryDirectory() as folder:
             with zipfile.ZipFile(ARCHIVE) as archive:

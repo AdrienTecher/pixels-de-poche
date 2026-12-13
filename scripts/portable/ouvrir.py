@@ -2,7 +2,7 @@
 # requires-python = ">=3.9"
 # dependencies = []
 # ///
-"""Usage: python3 pixels-de-poche.zip [--port 8753] [--no-browser] [--verify]
+"""Usage: python3 pixels-de-poche.zip [--classe] [--port 8753] [--no-browser] [--verify]
 
 The same launcher runs from an extracted folder as python3 ouvrir.py.
 Serve only the packaged site, only on this computer, with no external dependencies.
@@ -17,7 +17,7 @@ import webbrowser
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 TYPES = {
     ".css": "text/css",
@@ -50,7 +50,7 @@ def read_site(root: Path | zipfile.Path) -> dict[str, bytes]:
     return files
 
 
-def make_handler(files: dict[str, bytes]):
+def make_handler(files: dict[str, bytes], classroom: bool):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             self.respond(with_body=True)
@@ -59,9 +59,22 @@ def make_handler(files: dict[str, bytes]):
             self.respond(with_body=False)
 
         def respond(self, *, with_body: bool) -> None:
-            path = urlsplit(self.path).path
+            request = urlsplit(self.path)
+            path = request.path
             if path == "/":
                 path = "/index.html"
+            if (
+                classroom
+                and path == "/index.html"
+                and parse_qs(request.query).get("mode") != ["classe"]
+            ):
+                # Typing the bare address must still open the classroom copy.
+                self.send_response(302)
+                self.send_header("Location", "/?mode=classe")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             if path not in files:
                 self.send_error(404)
                 return
@@ -87,9 +100,12 @@ def make_handler(files: dict[str, bytes]):
 def main() -> None:
     parser = argparse.ArgumentParser(description="Pixels de poche hors connexion")
     parser.add_argument("--port", type=int, default=8753)
+    parser.add_argument("--classe", action="store_true", help="Un parcours séparé par onglet")
     parser.add_argument("--no-browser", action="store_true", help="Afficher le lien sans l’ouvrir")
     parser.add_argument("--verify", action="store_true", help="Vérifier les fichiers puis quitter")
     args = parser.parse_args()
+    if not 0 <= args.port <= 65535:
+        parser.error("Choisis un port compris entre 0 et 65535.")
     base = Path(__file__).parent
     try:
         if base.is_file():
@@ -105,13 +121,15 @@ def main() -> None:
 
     # A stable port keeps the same browser storage on the next launch.
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(files))
+        server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(files, args.classe))
     except OSError as exc:
         raise SystemExit(
             "Impossible de démarrer. Ferme l’autre copie de Pixels de poche ou essaie --port 8754."
         ) from exc
     with server:
         url = f"http://127.0.0.1:{server.server_port}/"
+        if args.classe:
+            url += "?mode=classe"
         print(
             f"Pixels de poche · {url}\nGarde cette fenêtre ouverte. Ctrl + C pour quitter.",
             flush=True,
