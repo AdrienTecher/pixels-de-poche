@@ -166,6 +166,19 @@ test("a full browser keeps the trial and the original even after a reload", asyn
   await expect(editor).toHaveText("print(42)");
 });
 
+test("the painted cells still represent the palette when system colours are forced", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
+  await open(page);
+  await page.getByRole("button", { name: strings.draw }).click();
+  const dialog = page.getByRole("dialog", { name: strings.drawing });
+  const cell = dialog.locator(".drawing-cell").first();
+  const swatch = dialog.locator(".ink").nth(6);
+  await cell.click();
+  await expect(cell).toHaveCSS("background-color", "rgb(255, 101, 74)");
+  await expect(swatch).toHaveCSS("background-color", "rgb(255, 101, 74)");
+  await expect(cell).toHaveAccessibleName(/Corail/);
+});
+
 test("Visual baseline — drawing in the sandbox", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: strings.draw }).click();

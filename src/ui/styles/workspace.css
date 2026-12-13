@@ -379,6 +379,10 @@
   border: none;
   cursor: pointer;
 }
+@media (forced-colors: active) {
+  .swatch, .coordinate-grid { forced-color-adjust: none; }
+  .grid-toggle[aria-pressed="true"] { border: 3px double Highlight; }
+}
 .pixel-picker {
   display: flex;
   flex-wrap: wrap;

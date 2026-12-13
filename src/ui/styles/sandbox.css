@@ -166,6 +166,9 @@ body:has(.drawing-studio[open]) { overflow: hidden; }
 .drawing-tools .storage-warning:empty { display: none; }
 .try-drawing { width: 100%; min-height: 48px; }
 .try-drawing:disabled { background: var(--panel); border-color: var(--rule); color: var(--ink-2); cursor: default; }
+@media (forced-colors: active) {
+  .ink, .drawing-cell { forced-color-adjust: none; }
+}
 @media (max-width: 649px) {
   .drawing-studio { width: min(95vw, 415px); font-size: 1rem; padding: 0.85rem; }
   .studio-body { grid-template-columns: minmax(0, 1fr); }

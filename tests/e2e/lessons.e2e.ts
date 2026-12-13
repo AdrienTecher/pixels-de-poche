@@ -172,7 +172,10 @@ test("aim the loupe at a single pixel even when the screen is scaled down", asyn
   await picker.getByText(strings.aim, { exact: true }).click();
   await expect(picker.getByRole("status")).toHaveText(strings.invalidPixel);
   await expect(x).toBeFocused();
+  await expect(x).toHaveAccessibleDescription(strings.invalidPixel);
+  await expect(x).toHaveAttribute("aria-invalid", "true");
   await x.fill("219");
+  await expect(x).not.toHaveAttribute("aria-invalid");
   await x.press("Enter");
   await expect(picker).toBeHidden();
   await expect(page.locator("canvas.screen")).toBeFocused();
@@ -181,6 +184,7 @@ test("aim the loupe at a single pixel even when the screen is scaled down", asyn
   await expect(loupe).toContainText("(0, 0, 255)");
   await page.keyboard.press("ArrowRight");
   await expect(loupe).toContainText("(255, 255, 255)");
+  await expect(page.locator('.screen-readout [aria-live="polite"]')).toHaveText("x 220 · y 50 · (255, 255, 255)");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 

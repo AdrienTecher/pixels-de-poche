@@ -46,7 +46,9 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
   panel.append(zoom, caption);
 
   const readout = element("div", "screen-readout");
-  readout.setAttribute("aria-live", "polite");
+  const spoken = element("span", "visually-hidden");
+  spoken.setAttribute("aria-live", "polite");
+  spoken.setAttribute("aria-atomic", "true");
   const swatch = element("span", "swatch");
   swatch.setAttribute("aria-hidden", "true");
   const readoutPosition = button("", () => {
@@ -56,12 +58,13 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
   readoutPosition.setAttribute("aria-expanded", "false");
   readoutPosition.setAttribute("aria-controls", "pixel-picker");
   const readoutColor = element("span");
-  readout.append(swatch, readoutPosition, readoutColor);
+  readout.append(spoken, swatch, readoutPosition, readoutColor);
 
   let x = SCREEN_WIDTH / 2;
   let y = SCREEN_HEIGHT / 2;
   let touch: number | undefined;
   let hold: number | undefined;
+  let announcement: number | undefined;
 
   const picker = element("form", "pixel-picker");
   picker.id = "pixel-picker";
@@ -88,12 +91,22 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
   close.setAttribute("aria-label", strings.close);
   const error = element("p", "coordinate-error");
   error.setAttribute("role", "status");
+  error.id = "coordinate-error";
   picker.append(aim, close, error);
+
+  function clearError() {
+    error.textContent = "";
+    for (const input of [column, row]) {
+      input.removeAttribute("aria-invalid");
+      input.removeAttribute("aria-describedby");
+    }
+  }
+  picker.addEventListener("input", clearError);
 
   function showPicker(visible: boolean) {
     picker.hidden = !visible;
     readoutPosition.setAttribute("aria-expanded", String(visible));
-    error.textContent = "";
+    clearError();
     if (visible) {
       column.value = String(x);
       row.value = String(y);
@@ -109,6 +122,8 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
     const invalid = [column, row].find((input) => !input.validity.valid);
     if (invalid) {
       error.textContent = strings.invalidPixel;
+      invalid.setAttribute("aria-invalid", "true");
+      invalid.setAttribute("aria-describedby", error.id);
       invalid.focus();
       return;
     }
@@ -118,7 +133,7 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
     screen.focus({ preventScroll: true });
     screen.scrollIntoView({ block: "nearest" });
     panel.hidden = false;
-    refresh();
+    inspect();
   });
 
   function rgbAt(column: number, row: number): [number, number, number] {
@@ -158,15 +173,26 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
     context.strokeRect(radius * cellSize + 1, radius * cellSize + 1, cellSize - 2, cellSize - 2);
   }
 
+  // Read the selected pixel once when the pupil stops moving. A running
+  // animation can change the colour every frame without moving the loupe.
+  function inspect() {
+    refresh();
+    clearTimeout(announcement);
+    announcement = window.setTimeout(() => {
+      spoken.textContent = `${strings.coordinates(x, y)} · ${strings.rgb(...rgbAt(x, y))}`;
+    }, 160);
+  }
+
   function point(event: PointerEvent) {
     const bounds = screen.getBoundingClientRect();
     x = Math.max(0, Math.min(SCREEN_WIDTH - 1, Math.floor((event.clientX - bounds.left) * SCREEN_WIDTH / bounds.width)));
     y = Math.max(0, Math.min(SCREEN_HEIGHT - 1, Math.floor((event.clientY - bounds.top) * SCREEN_HEIGHT / bounds.height)));
-    refresh();
+    inspect();
   }
 
   function hide() {
     clearTimeout(hold);
+    clearTimeout(announcement);
     touch = undefined;
     panel.hidden = true;
   }
@@ -213,13 +239,13 @@ export function createLoupe(screen: HTMLCanvasElement, bezel: HTMLElement, frame
       x = SCREEN_WIDTH / 2;
       y = SCREEN_HEIGHT / 2;
       panel.hidden = false;
-      refresh();
+      inspect();
     },
     move(dx: number, dy: number) {
       panel.hidden = false;
       x = Math.max(0, Math.min(SCREEN_WIDTH - 1, x + dx));
       y = Math.max(0, Math.min(SCREEN_HEIGHT - 1, y + dy));
-      refresh();
+      inspect();
     },
     dispose: hide,
   };

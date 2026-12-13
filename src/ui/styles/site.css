@@ -317,6 +317,11 @@ button { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .success-stamp { animation: none; }
 }
+@media (forced-colors: active) {
+  /* The diagrams and sprite swatches are part of what the pupil is studying. */
+  .prediction svg, .lesson-sprite { forced-color-adjust: none; }
+  .prediction-choices [aria-pressed="true"], .panel-jump[aria-current] { border: 3px double Highlight; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .prediction[data-verdict="correct"] .answer { animation: reveal 200ms ease-out; }
   @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
