@@ -140,17 +140,18 @@ nonzero on any failure. A load, execution or unexpected check error prevents an 
 
 ## 2. Site (`src/ui/`, `index.html`)
 
-Vite + TypeScript, no framework, authored CSS (`src/ui/styles/`). Hash routes so GitHub Pages needs
-no rewrite: `#/` accueil · `#/lecon/<id>` · `#/bac-a-sable` · `#/sur-ta-calculatrice`.
-`index.html` loads `./coi-serviceworker.js` (MIT, committed in `public/`) as the **first** script in
-`<head>`; when `createRuntime()` returns `not-isolated` the UI shows a calm French message
-(« Ton navigateur prépare la calculatrice… ») and the service worker reloads the page once.
+Vite, TypeScript and authored CSS (`src/ui/styles/`). Hash routes work on static hosting.
+They include `#/`, `#parcours`, `#/lecon/<id>`, `#/bac-a-sable` and `#/sur-ta-calculatrice`.
+`index.html` configures `./coi-serviceworker.js` before loading it. On a first visit the
+site can reload once after activation. If isolation is unavailable, the editor, course,
+file export and drawing tools remain usable with a French explanation on the calculator.
 
-Lessons: `content/lessons/*.md` compiled at build time by a Vite plugin (`src/content/vite-plugin.ts`)
-into a virtual module `virtual:lessons` exporting `Lesson[]` sorted by `order`; the plugin uses
-`parseLesson` and fails the build on any `ContentError`. Markdown → HTML with markdown-it at build
-time; fenced `python` blocks get a small « Essayer » button that loads the snippet into the editor.
-Pages other than lessons: `content/pages/sur-ta-calculatrice.md` (same markdown pipeline).
+The Vite plugin in `src/content/vite-plugin.ts` parses the Markdown lessons at build time
+and rejects malformed source. `virtual:catalog` supplies the home screen and playable examples.
+Opening a lesson loads `virtual:lessons` with pre-rendered HTML, predictions, starter, solution
+and check. The sandbox and lessons load CodeMirror on demand. A late import cannot mount a
+workspace after navigation. Python examples use the highlighted code's plain text, including
+indentation. Folding a long example leaves the full program available to « Essayer ».
 
 ### Screens
 
@@ -159,35 +160,45 @@ Pages other than lessons: `content/pages/sur-ta-calculatrice.md` (same markdown 
   reveal the défi solution, change progress or write to the editor. Wait for a deliberate
   action before starting a game. The primary course action opens the last unfinished lesson,
   falls back to the next unfinished one, then offers the sandbox after all 14 successes.
-  The map keeps every lesson accessible, including completed lessons.
+  The map keeps every lesson accessible, including completed lessons. On short landscape
+  screens the keypad flanks the display. The arcade holds quick taps for at least 75 ms
+  to cover the slowest game loop. The editor keeps raw press and release timing.
 - **Leçon** uses one-based labels for the 14 stable, zero-based lesson IDs. On large screens
   the instructions, editor and calculator stay side by side. On small screens lead with the
   lesson and give direct access to instructions, code, screen and défi. Each lesson offers a
   short prediction with explanatory feedback, independent of the défi. The défi provides a
   hint, « Vérifier » for drawings or « J’ai réussi » for self-assessment, a solution behind
-  confirmation and a direct onward link on success.
+  confirmation and a direct onward link on success. « Essayer le modèle » plays the
+  solution on the screen without loading it into the editor or awarding progress.
 - **Bac à sable** offers a free editor and calculator with optional examples including the
-  lighthouse (`src/ui/demo.py`).
-- **Sur ta calculatrice** — how to move a script to a real NumWorks.
+  lighthouse (`src/ui/demo.py`). A local UTF-8 `.py` file up to 1 MB opens as a trial.
+  Running it requires a separate action. The 8 × 8 drawing grid uses digits 0 through 7
+  for eight RGB565 colours, with 0 for blank space. A drag is one undo step. Playing
+  creates editable Python using the same functions taught in the course.
+- **Sur ta calculatrice** uses `content/pages/sur-ta-calculatrice.md`. Opening it from
+  a lesson or sandbox brings along only the open editor text for preview, copy and download.
+  A fresh visit displays the guide alone. The site has no account, upload or USB API.
 
 ### Workspace (editor + calculator), shared by lesson and sandbox
 
 - CodeMirror 6, Python language, 4-space indent, line numbers, French aria labels.
   Toolbar: Exécuter (Ctrl/Cmd+Entrée) · Arrêter · Recommencer le code (confirm) · Télécharger le .py
   · Copier. The pupil's code autosaves per lesson to localStorage (`pdp:code:<id>`); progress in
-  `pdp:progress` (`{ [id]: "en-cours" | "reussie" }`). Trying an example or a solution
-  uses a separate draft per lesson. The original survives reloads until the pupil explicitly
-  keeps the trial. A blocked storage backend falls back to memory for this page.
+  `pdp:progress` (`{ [id]: "en-cours" | "reussie" }`), resume in `pdp:last-lesson`.
+  Trials use `pdp:trial:<id>`. The original survives reloads until the pupil explicitly
+  keeps the trial. `pdp:drawing` records 64 digits. If storage is blocked, the editor
+  warns the pupil to download the file and keeps drafts in memory for this page.
 - Calculator: an **original** device frame (never a copy of the NumWorks body or logo): rounded
   shell, dark bezel, the 320×222 canvas scaled by an integer factor where room allows
   (`image-rendering: pixelated`), and an on-screen pad: D-pad + OK + EXE + BACK (pointer events,
   hold = key down). The canvas is focusable (`tabindex=0`); only when it has focus do keys go to
   the program: arrows → arrow keys, Entrée → EXE and OK, Espace → OK, Échap/Retour arrière → BACK /
   BACKSPACE. Running a program focuses the screen. Blur → `releaseAllKeys()`.
-- **Signature: the coordinate loupe.** Hovering (or touch-holding) the screen shows a magnifier of
-  11×11 device pixels at 12 px each, the centre pixel ringed in the accent, with a mono readout
-  `x 160 · y 111` and the pixel's `(r, g, b)`. It teaches the coordinate system of lesson 0. A
-  static readout line under the screen mirrors it for keyboard and screen-reader users.
+- **Coordinate loupe.** Hover or hold on the screen to magnify 11 × 11 device pixels.
+  The readout shows `x 160 · y 111` and `(r, g, b)`. Select those coordinates to aim at
+  an exact pixel. With the program stopped, arrows move one pixel and Home recentres.
+  The optional ruler sits above the canvas. Python, the loupe and checks all read the
+  original framebuffer. The first lesson starts with the ruler on.
 - Console under the screen: `print` output, and errors as a French hint first, the raw traceback
   folded below. The faulty line is highlighted in the editor. Hints (`src/ui/error-hints.ts`) cover
   at least SyntaxError, IndentationError, NameError (name extracted), TypeError, ValueError,
@@ -219,21 +230,21 @@ presentation; no emoji, no decorative gradients.
 classes before lesson 12 (none needed). Games are original genre pieces, never copies of a named
 game. Interactive solutions pace themselves with `time.sleep`.
 
-| id | title (working) | kind | idea |
+| id | title | kind | idea |
 |---|---|---|---|
 | 00-bienvenue | Ton premier pixel | dessin | screen 320×222, (x, y), y goes down, set_pixel, color, a line |
-| 01-rectangles | Rectangles et couleurs | dessin | fill_rect, RGB mixing, a flag or a house |
-| 02-texte | Écrire à l'écran | dessin | draw_string, colours, background, str() + concatenation for numbers |
-| 03-boucles | Boucles pour dessiner | dessin | nested for, grid, gradient, checkerboard |
-| 04-animer | Animer | interactif | erase–redraw, sleep, a square crossing the screen |
-| 05-touches | Lire les touches | interactif | while True, ion.keydown, show which key is held |
-| 06-deplacer | Un personnage qui se déplace | interactif | x/y + speed, arrow keys, screen edges, no trail |
-| 07-chute | Des objets qui tombent | interactif | lists of positions, random.randint, respawn at top |
-| 08-collisions | Quand deux rectangles se touchent | interactif | AABB test as a function, react to a hit |
-| 09-score | Score, vies, fin de partie | interactif | state variables, draw_string score, game-over screen, replay with OK |
-| 10-cadence | Une vitesse qui ne dépend pas de la machine | interactif | monotonic, fixed timestep, why the calculator is slower than the browser |
-| 11-cueillette | Projet : La cueillette | projet | catch falling fruit in a basket, rotten ones cost a life |
-| 12-serpentin | Projet : Serpentin | projet | a growing snake on a grid (genre), food, self-collision |
-| 13-rebonds | Projet : Rebonds | projet | paddle, ball, wall of bricks (genre), levels |
+| 01-rectangles | Une maison en rectangles | dessin | fill_rect, RGB mixing, a flag or a house |
+| 02-texte | Une enseigne pour l’atelier | dessin | draw_string, colours, background, str() + concatenation for numbers |
+| 03-boucles | Un damier sans dessiner chaque case | dessin | nested for, grid, gradient, checkerboard |
+| 04-animer | Un carré traverse l’écran | interactif | erase–redraw, sleep, a square crossing the screen |
+| 05-touches | Un écran qui répond aux touches | interactif | while True, ion.keydown, show which key is held |
+| 06-deplacer | Pilote ton personnage | interactif | x/y + speed, arrow keys, screen edges, no trail |
+| 07-chute | Une pluie de carrés | interactif | lists of positions, random.randint, respawn at top |
+| 08-collisions | Le passage qui détecte ton carré | interactif | AABB test as a function, react to a hit |
+| 09-score | Des points, des vies et une revanche | interactif | state variables, draw_string score, game-over screen, replay with OK |
+| 10-cadence | Une vitesse réglée par l’horloge | interactif | monotonic, fixed timestep, why the calculator is slower than the browser |
+| 11-cueillette | Projet : La cueillette | projet | catch falling fruit in a basket, rotten ones cost a life |
+| 12-serpentin | Projet : Serpentin | projet | a growing snake on a grid (genre), food, self-collision |
+| 13-rebonds | Projet : Rebonds | projet | paddle, ball, wall of bricks (genre), levels |
 
 Lesson 00 is the voice and format exemplar.
