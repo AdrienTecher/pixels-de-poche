@@ -168,6 +168,7 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
   function focusScreen() {
     calculator.focus();
     machinePane.scrollIntoView({ block: "nearest" });
+    if (matchMedia("(max-width: 899px)").matches) calculator.revealControls();
   }
 
   function execute({ check, focusScreen: show, model }: { check?: string; focusScreen?: boolean; model?: string } = {}) {

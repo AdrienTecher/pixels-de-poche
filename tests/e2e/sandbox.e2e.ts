@@ -91,6 +91,35 @@ test("draw with the keyboard, reload, run, steer and download without replacing 
   await expect(page.getByRole("button", { name: strings.stop, exact: true })).toBeDisabled();
 });
 
+test("short phones fit the drawing tools and keep the keys beside the running picture", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Uses a touch viewport.");
+  await open(page);
+  for (const [width, height] of [[320, 568], [568, 320], [844, 390]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.getByRole("button", { name: strings.draw }).tap();
+    const play = page.getByRole("button", { name: strings.drawingTry });
+    await expect(page.locator(".drawing-grid")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".palette")).toBeInViewport({ ratio: 1 });
+    await expect(play).toBeInViewport({ ratio: 1 });
+    await play.tap();
+    await expect.poll(() => pixel(page, 156, 95), { timeout: 10_000 }).toEqual([255, 207, 74, 255]);
+    const picture = page.locator("canvas.screen");
+    const arrows = page.locator(".d-pad");
+    await expect(picture).toBeInViewport({ ratio: 1 });
+    await expect(arrows).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".action-keys")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".panel-nav [aria-current]")).toHaveText(strings.output);
+    const nav = await page.locator(".panel-nav").boundingBox();
+    const display = await picture.boundingBox();
+    const pad = await arrows.boundingBox();
+    if (!nav || !display || !pad) throw new Error("Missing screen controls");
+    expect(display.y).toBeGreaterThanOrEqual(nav.y + nav.height);
+    if (width > height) expect(pad.x + pad.width).toBeLessThanOrEqual(display.x);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.getByRole("button", { name: strings.backToDraft }).tap();
+  }
+});
+
 test("one swipe paints a connected stroke, and one undo removes it", async ({ page, context, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
   await open(page);

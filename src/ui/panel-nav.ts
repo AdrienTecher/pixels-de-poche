@@ -16,9 +16,9 @@ export function createPanelNav(targets: Target[]) {
     panel.id = `atelier-${i}`;
     panel.tabIndex = -1;
     const jump = button(label, () => {
+      panel.scrollIntoView({ block: "start" });
       if (focus) focus();
       else panel.focus({ preventScroll: true });
-      panel.scrollIntoView({ block: "start" });
     }, "panel-jump");
     jump.setAttribute("aria-controls", panel.id);
     return jump;

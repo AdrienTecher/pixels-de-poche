@@ -229,6 +229,13 @@ export function createCalculator(result: Result<Runtime, RuntimeUnavailable>, { 
   return {
     node,
     focus() { screen.focus({ preventScroll: true }); },
+    revealControls() {
+      // On short phones the console and tips can be taller than the viewport.
+      // Keep the picture and keys together below the sticky navigation.
+      if (screen.getBoundingClientRect().top < 48 || pad.getBoundingClientRect().bottom > innerHeight) {
+        screen.scrollIntoView({ block: "start" });
+      }
+    },
     centerLoupe() { loupe?.center(); },
     clear() {
       frame.data.fill(255);
