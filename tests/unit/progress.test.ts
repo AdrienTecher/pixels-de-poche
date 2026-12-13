@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  courseProgress, markProgress, progressFor, savedCode, saveCode, savedTrial, saveTrial,
+  courseProgress, markProgress, progressFor, savedCode, saveCode, savedDrawing, saveDrawing, savedTrial, saveTrial,
 } from "../../src/ui/progress.ts";
+import { blank, mascot } from "../../src/ui/drawing.ts";
 
 function localStorageWith(values: Record<string, string> = {}) {
   const storage = new Map(Object.entries(values));
@@ -81,5 +82,14 @@ describe("progress", () => {
     saveTrial("blocked", undefined);
     expect(savedTrial("blocked")).toBeUndefined();
     expect(savedCode("blocked", "")).toBe("print(1)");
+  });
+
+  it("retains an empty drawing and ignores malformed local data", () => {
+    localStorageWith({ "pdp:drawing": "x".repeat(64), "pdp:code:bac-a-sable": "print(1)" });
+    expect(savedDrawing()).toBe(mascot);
+    expect(saveDrawing(blank)).toBe(true);
+    expect(saveDrawing("invalid")).toBe(false);
+    expect(savedDrawing()).toBe(blank);
+    expect(savedCode("bac-a-sable", "")).toBe("print(1)");
   });
 });

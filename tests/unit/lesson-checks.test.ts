@@ -3,44 +3,15 @@ import MarkdownIt from "markdown-it";
 import { describe, expect, it } from "vitest";
 import { parseLesson } from "../../src/content/parse.ts";
 import type { Lesson } from "../../src/content/schema.ts";
-import { KEYS, KEY_SLOTS } from "../../src/runtime/contract.ts";
-import { runEngine } from "../../src/runtime/engine.ts";
-import { FRAME_BYTES, Framebuffer } from "../../src/runtime/framebuffer.ts";
+import { play } from "./play.ts";
 
 const markdown = new MarkdownIt();
-const shim = (name: string) => readFileSync(new URL(`../../src/runtime/shims/${name}.py`, import.meta.url), "utf8");
-const shims = { kandinsky: shim("kandinsky"), ion: shim("ion"), time: shim("time") };
 
 function loadLesson(id: string): Lesson {
   const file = `${id}.md`;
   const parsed = parseLesson(file, readFileSync(new URL(`../../content/lessons/${file}`, import.meta.url), "utf8"));
   if (!parsed.ok) throw new Error(parsed.error.message);
   return parsed.value;
-}
-
-async function play(code: string, golden: Lesson["golden"], check?: string) {
-  const schedule = [...golden.keys].sort((a, b) => a.at - b.at);
-  const keys = new Int32Array(KEY_SLOTS);
-  const pixels = new Uint8ClampedArray(FRAME_BYTES);
-  let now = 0;
-  let next = 0;
-  const clock = {
-    now: () => now,
-    sleep: (ms: number) => {
-      now += ms;
-      while (next < schedule.length && schedule[next]!.at <= now) {
-        const step = schedule[next++]!;
-        keys[KEYS[step.key]] = Number(step.down);
-      }
-    },
-  };
-  clock.sleep(0);
-  const result = await runEngine({
-    code, check, shims, seed: golden.seed, pixels, keys, clock,
-    budget: { ms: golden.ms, calls: 2_000_000 }, output: () => {},
-  });
-  if (!result.ok) throw new Error(result.error.traceback);
-  return { ...result.value, frame: new Framebuffer(pixels) };
 }
 
 const pixel = loadLesson("00-bienvenue");

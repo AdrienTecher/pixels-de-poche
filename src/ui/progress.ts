@@ -1,7 +1,10 @@
+import { isDrawing, mascot } from "./drawing.ts";
+
 export type Progress = "en-cours" | "reussie";
 
 const progressKey = "pdp:progress";
 const lastLessonKey = "pdp:last-lesson";
+const drawingKey = "pdp:drawing";
 const codeKey = (id: string) => `pdp:code:${id}`;
 const trialKey = (id: string) => `pdp:trial:${id}`;
 const memory = new Map<string, string | undefined>();
@@ -70,8 +73,17 @@ export function saveCode(id: string, code: string) {
   return write(codeKey(id), code);
 }
 
+export function savedDrawing() {
+  const drawing = read(drawingKey);
+  return isDrawing(drawing) ? drawing : mascot;
+}
+
+export function saveDrawing(pattern: string) {
+  return isDrawing(pattern) && write(drawingKey, pattern);
+}
+
 export interface Trial {
-  kind: "example" | "solution";
+  kind: "example" | "solution" | "drawing";
   code: string;
   edited: boolean;
 }
@@ -79,7 +91,7 @@ export interface Trial {
 export function savedTrial(id: string): Trial | undefined {
   try {
     const trial = JSON.parse(read(trialKey(id)) ?? "null");
-    if ((trial?.kind === "example" || trial?.kind === "solution")
+    if ((trial?.kind === "example" || trial?.kind === "solution" || trial?.kind === "drawing")
         && typeof trial.code === "string" && typeof trial.edited === "boolean") {
       return trial;
     }

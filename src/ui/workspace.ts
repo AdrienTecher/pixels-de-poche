@@ -106,7 +106,7 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
   }, "text-button");
   trialBar.append(trialName, back, keep);
   function updateTrialBar() {
-    if (trial) trialName.textContent = trial.kind === "solution" ? strings.solution : strings.example;
+    if (trial) trialName.textContent = strings[trial.kind];
     trialBar.hidden = !trial;
     reset.hidden = !!trial;
   }
@@ -132,15 +132,18 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
   }
 
   function tryCode(code: string, kind: Trial["kind"]) {
-    if (kind === "solution" && !window.confirm(strings.confirmSolution)) return;
+    if (kind === "solution" && !window.confirm(strings.confirmSolution)) return false;
     if (editor.code === code) {
       editor.focus();
       editorPane.scrollIntoView({ block: "nearest" });
-      return;
+      return true;
     }
-    if (trial?.edited && !window.confirm(strings.discardTrial)) return;
-    if (!trial && kind === "example" && editor.code !== starter && !window.confirm(strings.confirmSnippet)) return;
+    if (trial?.edited && !window.confirm(strings.discardTrial)) return false;
+    if (!trial && kind !== "solution" && editor.code !== starter) {
+      if (!window.confirm(kind === "drawing" ? strings.confirmDrawing : strings.confirmSnippet)) return false;
+    }
     openDraft({ kind, code, edited: false });
+    return true;
   }
 
   const unsubscribe = runtime?.on((event) => {
@@ -200,6 +203,7 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
   const listeners = new AbortController();
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || (!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey) return;
+    if (event.target instanceof Element && event.target.closest("dialog[open]")) return;
     event.preventDefault();
     if (!event.repeat) execute();
   }, { capture: true, signal: listeners.signal });
@@ -214,6 +218,8 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
     focusScreen,
     loadSolution(solution: string) { tryCode(solution, "solution"); },
     trySnippet(code: string) { tryCode(code, "example"); },
+    tryDrawing(code: string) { return tryCode(code, "drawing"); },
+    run() { execute({ focusScreen: true }); },
     dispose() {
       listeners.abort();
       unsubscribe?.();
