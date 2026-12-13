@@ -48,3 +48,134 @@
   .sandbox-heading p { font-size: 1rem; }
   .sandbox-workspace .cm-editor { min-height: clamp(160px, 30vh, 275px); }
 }
+
+.draw-button {
+  background: #e6e9ff;
+  color: #2332a8;
+  border-color: #b7c1ed;
+  padding: 0.62rem 1rem;
+  gap: 0.75rem;
+  box-shadow: var(--shadow-card);
+}
+.draw-button:hover { background: #dfe4ff; }
+.drawing-thumbnail { width: 32px; height: 32px; image-rendering: pixelated; }
+.drawing-tip {
+  width: min(100%, 356px);
+  margin-inline: auto;
+  padding: 0.65rem 0.85rem;
+  color: #2332a8;
+  background: #e6e9ff;
+  border-radius: 9px;
+  font-size: 0.97rem;
+  line-height: 1.4;
+}
+
+body:has(.drawing-studio[open]) { overflow: hidden; }
+.drawing-studio {
+  width: min(95vw, 710px);
+  max-width: 95vw;
+  max-height: 96dvh;
+  padding: clamp(0.9rem, 3vw, 1.7rem);
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  background: var(--raised-paper);
+  color: var(--ink);
+  line-height: 1.4;
+  overscroll-behavior: contain;
+}
+.drawing-studio::backdrop { background: rgb(18 17 45 / 70%); }
+.studio-header, .palette-title, .drawing-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.studio-header h2 { font-size: clamp(1.4rem, 4vw, 1.9rem); }
+.close-studio { padding: 0; width: 44px; min-height: 44px; font-size: 1.6rem; }
+.drawing-intro { margin: 0.4rem 0 1.3rem; max-width: 57ch; text-wrap: pretty; }
+.studio-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1rem, 4vw, 2rem);
+}
+.drawing-art, .drawing-tools { display: grid; gap: 0.9rem; }
+.drawing-grid {
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--shell);
+  box-shadow: 0 0 0 2px var(--ink);
+  display: grid;
+  grid-template-rows: repeat(8, 1fr);
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.drawing-line { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.drawing-cell {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: inset 0 0 0 0.5px rgb(22 26 88 / 27%);
+  cursor: crosshair;
+}
+.drawing-cell:is(:focus-visible, :hover) {
+  outline: 2px solid white;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 6px var(--ink);
+}
+.drawing-row {
+  justify-self: center;
+  padding: 0.3rem 0.65rem;
+  border-radius: 5px;
+  background: var(--panel);
+  font: 600 0.95rem/1.35 var(--font-mono);
+  white-space: pre;
+}
+.drawing-row mark { background-color: var(--cobalt); color: white; }
+.palette-title { font-size: 1rem; }
+.current-ink { color: var(--cobalt); font-weight: 700; }
+.palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; }
+.ink {
+  padding: 0;
+  min-height: 43px;
+  border: 1px solid rgb(0 0 0 / 20%);
+  border-radius: 7px;
+  color: var(--ink);
+  font: 600 1rem/1 var(--font-mono);
+  cursor: pointer;
+}
+.ink:nth-child(2), .ink:nth-child(3) { color: white; }
+.ink[aria-pressed=true] { box-shadow: 0 0 0 2px var(--shell), 0 0 0 4px var(--ink); }
+.ink:focus-visible { outline-offset: -5px; outline-color: currentColor; }
+.drawing-actions button { min-height: 44px; flex: 1; padding-inline: 0.25rem; }
+.drawing-keys, .empty-drawing, .drawing-tools .storage-warning {
+  font-size: 0.93rem;
+  line-height: 1.35;
+}
+.drawing-keys { color: var(--ink-2); }
+.drawing-tools .storage-warning:empty { display: none; }
+.try-drawing { width: 100%; min-height: 48px; }
+.try-drawing:disabled { background: var(--panel); border-color: var(--rule); color: var(--ink-2); cursor: default; }
+@media (max-width: 649px) {
+  .drawing-studio { width: min(95vw, 415px); font-size: 1rem; padding: 0.85rem; }
+  .studio-body { grid-template-columns: minmax(0, 1fr); }
+  .studio-body, .drawing-tools, .drawing-art { gap: 0.65rem; }
+  .drawing-grid { width: min(100%, max(214px, 40dvh), 300px); justify-self: center; }
+  .drawing-intro { margin-block: 0.3rem 0.85rem; line-height: 1.28; }
+  .drawing-row { font-size: 0.85rem; }
+  .palette { grid-template-columns: repeat(8, 1fr); gap: 0.41rem; }
+  .ink { min-height: 42px; }
+  .drawing-keys { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .draw-button { font-size: 1rem; min-height: 46px; padding-block: 0.4rem; }
+  .drawing-thumbnail { width: 24px; height: 24px; }
+}
+@media (max-height: 690px) and (max-width: 649px) {
+  .drawing-studio { padding-block: 0.45rem 0.7rem; }
+  .drawing-grid { width: min(100%, max(208px, 36dvh)); }
+  .drawing-intro { font-size: 0.91rem; }
+  .studio-body, .drawing-tools, .drawing-art { gap: 0.5rem; }
+}

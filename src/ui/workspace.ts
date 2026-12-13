@@ -52,7 +52,8 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
     element("strong", "", strings.model),
     button(strings.runMine, () => execute({ focusScreen: true }), "button button-small"),
   );
-  machinePane.append(modelBar, calculator.node, console.node);
+  const drawingTip = element("p", "drawing-tip", strings.drawingTip);
+  machinePane.append(modelBar, drawingTip, calculator.node, console.node);
 
   const runButton = button(strings.run, () => execute({ focusScreen: true }), "button button-primary");
   runButton.setAttribute("aria-keyshortcuts", "Control+Enter Meta+Enter");
@@ -107,6 +108,7 @@ export function createWorkspace({ id, starter, onCheck, onEdit }: WorkspaceOptio
   trialBar.append(trialName, back, keep);
   function updateTrialBar() {
     if (trial) trialName.textContent = strings[trial.kind];
+    drawingTip.hidden = trial?.kind !== "drawing";
     trialBar.hidden = !trial;
     reset.hidden = !!trial;
   }

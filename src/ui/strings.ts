@@ -30,7 +30,7 @@ export const strings = {
   lighthouse: "Le phare",
   draw: "Dessiner mon personnage",
   drawing: "Mon personnage",
-  drawingIntro: "Choisis une couleur et dessine sur les 64 cases. Chaque chiffre devient une couleur dans ton programme Python.",
+  drawingIntro: "Choisis une couleur et dessine. Chaque case devient un chiffre en Python. Le 0 sert de gomme.",
   drawingGrid: "Dessin de 8 cases sur 8",
   drawingKeys: "Déplace-toi avec les flèches. Choisis une couleur avec les chiffres de 0 à 7, puis appuie sur Espace pour peindre.",
   drawingTry: "Jouer avec mon personnage",

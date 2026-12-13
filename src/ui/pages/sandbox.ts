@@ -3,6 +3,7 @@ import { coverFor, projects } from "../arcade.ts";
 import lighthouseArt from "../demo-frame.png";
 import lighthouse from "../demo.py?raw";
 import { button, element } from "../dom.ts";
+import { createDrawingStudio } from "../drawing-studio.ts";
 import { createPanelNav } from "../panel-nav.ts";
 import { strings } from "../strings.ts";
 import { createWorkspace } from "../workspace.ts";
@@ -38,14 +39,16 @@ export function sandboxPage(lessons: RenderedLesson[]) {
   const heading = element("div", "sandbox-heading");
   const title = element("div");
   title.append(element("h1", "", strings.sandbox), element("p", "", strings.sandboxIntro));
-  heading.append(title);
+  const studio = createDrawingStudio(workspace);
+  heading.append(title, studio.open);
   layout.append(workspace.editorPane, workspace.machinePane);
-  node.append(heading, examples(lessons, workspace.trySnippet), panelNav.node, layout);
+  node.append(heading, examples(lessons, workspace.trySnippet), panelNav.node, layout, studio.dialog);
   const snippet = takeDeviceSnippet();
   if (snippet !== undefined) queueMicrotask(() => workspace.trySnippet(snippet));
   return {
     node,
     dispose() {
+      studio.dispose();
       panelNav.dispose();
       workspace.dispose();
     },

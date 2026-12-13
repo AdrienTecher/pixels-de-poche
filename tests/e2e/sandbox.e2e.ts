@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { strings } from "../../src/ui/strings.ts";
 
@@ -30,4 +31,121 @@ test("the lighthouse and the three games are optional, editable sandbox examples
   await page.getByRole("button", { name: strings.backToDraft }).click();
   await expect(editor).toHaveText("");
   expect(await page.evaluate(() => localStorage.getItem("pdp:progress"))).toBeNull();
+});
+
+test("draw with the keyboard, reload, run, steer and download without replacing an earlier draft", async ({ page }) => {
+  await open(page);
+  const draft = "print('mon brouillon')";
+  const editor = page.getByRole("textbox", { name: strings.editor });
+  await editor.click();
+  await page.keyboard.insertText(draft);
+  const openStudio = page.getByRole("button", { name: strings.draw });
+  await openStudio.click();
+  const dialog = page.getByRole("dialog", { name: strings.drawing });
+  const play = dialog.getByRole("button", { name: strings.drawingTry });
+  const cells = dialog.locator(".drawing-cell");
+  await dialog.getByRole("button", { name: strings.drawingClear }).click();
+  await expect(play).toBeDisabled();
+  await cells.first().focus();
+  await page.keyboard.press("6");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowDown");
+  await expect(cells.nth(9)).toBeFocused();
+  await page.keyboard.press("4");
+  await page.keyboard.press("Enter");
+  await expect(dialog.locator(".drawing-row")).toHaveText('dessin[1] = "04000000"');
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(dialog.locator(".drawing-row")).toHaveText('dessin[1] = "00000000"');
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(page.getByRole("log", { includeHidden: true })).not.toContainText("mon brouillon");
+  await page.keyboard.press("Escape");
+  await expect(openStudio).toBeFocused();
+  await page.reload();
+  await openStudio.click();
+  await expect(dialog.locator(".drawing-row")).toHaveText('dessin[0] = "60000000"');
+  page.once("dialog", (confirmation) => confirmation.dismiss());
+  await play.click();
+  await expect(dialog).toBeVisible();
+  page.once("dialog", (confirmation) => confirmation.accept());
+  await play.click();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.locator("canvas.screen")).toBeFocused();
+  await expect.poll(() => pixel(page, 144, 95), { timeout: 10_000 }).toEqual([255, 101, 74, 255]);
+  await page.keyboard.down("ArrowRight");
+  try {
+    await expect.poll(() => pixel(page, 144, 95)).toEqual([255, 255, 255, 255]);
+  } finally {
+    await page.keyboard.up("ArrowRight");
+  }
+  await expect(editor).toContainText('"60000000",');
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("button", { name: strings.download }).click();
+  const program = await downloaded;
+  expect(await readFile(await program.path(), "utf8")).toContain("if keydown(KEY_LEFT)");
+  await page.getByRole("button", { name: strings.backToDraft }).click();
+  await expect(editor).toHaveText(draft);
+  await expect(page.getByRole("button", { name: strings.stop, exact: true })).toBeDisabled();
+});
+
+test("one swipe paints a connected stroke, and one undo removes it", async ({ page, context, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+  await open(page);
+  await page.getByRole("button", { name: strings.draw }).click();
+  const studio = page.getByRole("dialog", { name: strings.drawing });
+  await expect(studio.getByRole("button", { name: strings.drawingTry })).toBeInViewport({ ratio: 1 });
+  await studio.getByRole("button", { name: strings.drawingClear }).click();
+  const bounds = await studio.locator(".drawing-grid").boundingBox();
+  if (!bounds) throw new Error("Missing grid");
+  const x = bounds.x + bounds.width / 16;
+  const y = bounds.y + bounds.height / 16;
+  const end = x + bounds.width * 7 / 8;
+  if (isMobile) {
+    const session = await context.newCDPSession(page);
+    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: end, y }] });
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await session.detach();
+  } else {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(end, y);
+    await page.mouse.up();
+  }
+  await expect(studio.locator(".drawing-row")).toHaveText('dessin[0] = "66666666"');
+  await studio.getByRole("button", { name: strings.drawingUndo }).click();
+  await expect(studio.locator(".drawing-row")).toHaveText('dessin[0] = "00000000"');
+  await studio.getByRole("button", { name: strings.drawingRestore }).click();
+  await expect(studio.getByRole("button", { name: strings.drawingTry })).toBeEnabled();
+});
+
+test("when storage is blocked a drawing and the original code survive local navigation", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() { throw new DOMException("Storage blocked", "SecurityError"); },
+    });
+  });
+  await open(page);
+  const editor = page.getByRole("textbox", { name: strings.editor });
+  await editor.click();
+  await page.keyboard.insertText("print(123)");
+  await expect(page.getByText(strings.unsaved, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: strings.draw }).click();
+  const dialog = page.getByRole("dialog", { name: strings.drawing });
+  await dialog.locator(".drawing-cell").first().click();
+  await expect(dialog.getByText(strings.unsavedDrawing)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.locator(".wordmark").click();
+  await page.getByRole("link", { name: strings.sandbox }).click();
+  await expect(editor).toHaveText("print(123)");
+  await page.getByRole("button", { name: strings.draw }).click();
+  await expect(dialog.locator(".drawing-row")).toHaveText('dessin[0] = "60055000"');
+});
+
+test("Visual baseline — drawing in the sandbox", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: strings.draw }).click();
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("drawing.png", { animations: "disabled" });
 });
