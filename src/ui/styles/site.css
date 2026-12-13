@@ -158,7 +158,6 @@ button { font: inherit; }
 .panel-nav { display: none; }
 .device-page { max-width: 62ch; margin-inline: auto; }
 .sandbox-page { max-width: 1120px; margin-inline: auto; }
-.sandbox-page > h1 { margin-bottom: 1.3rem; }
 
 .markdown > * + * { margin-block-start: 0.85rem; }
 .markdown > :is(h2, h3) { margin-top: 1.55rem; }

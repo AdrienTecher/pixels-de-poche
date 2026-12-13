@@ -19,7 +19,7 @@
 }
 .challenge { grid-area: challenge; }
 .lesson-tools { display: contents; }
-.sandbox-workspace { grid-template-areas: "machine" "editor"; }
+.sandbox-workspace { grid-template-areas: "editor" "machine"; }
 
 @media (min-width: 900px) {
   .lesson-workspace {

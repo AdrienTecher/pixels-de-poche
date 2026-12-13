@@ -1,28 +1,52 @@
-import { element } from "../dom.ts";
+import type { RenderedLesson } from "virtual:lessons";
+import { coverFor, projects } from "../arcade.ts";
+import lighthouseArt from "../demo-frame.png";
+import lighthouse from "../demo.py?raw";
+import { button, element } from "../dom.ts";
+import { createPanelNav } from "../panel-nav.ts";
 import { strings } from "../strings.ts";
 import { createWorkspace } from "../workspace.ts";
 import { takeDeviceSnippet } from "./device.ts";
 
-export function sandboxPage() {
+function examples(lessons: RenderedLesson[], load: (code: string) => void) {
+  const shelf = element("div", "example-shelf");
+  shelf.setAttribute("role", "group");
+  shelf.setAttribute("aria-label", strings.exampleList);
+  function example(title: string, cover: string, code: string) {
+    const card = button(title, () => load(code), "example-cover");
+    const art = element("img");
+    art.alt = "";
+    art.src = cover;
+    card.prepend(art);
+    shelf.append(card);
+  }
+  example(strings.lighthouse, lighthouseArt, lighthouse);
+  for (const project of projects(lessons)) {
+    example(project.game.title, coverFor(project) ?? "", project.game.code);
+  }
+  return shelf;
+}
+
+export function sandboxPage(lessons: RenderedLesson[]) {
   const node = element("div", "sandbox-page");
   const layout = element("div", "workspace sandbox-workspace");
   const workspace = createWorkspace({ id: "bac-a-sable", starter: "" });
-  const wide = matchMedia("(min-width: 900px)");
-  function orderColumns() {
-    const { editorPane, machinePane } = workspace;
-    const focused = document.activeElement;
-    layout.append(...(wide.matches ? [editorPane, machinePane] : [machinePane, editorPane]));
-    if (focused instanceof HTMLElement && layout.contains(focused)) focused.focus({ preventScroll: true });
-  }
-  orderColumns();
-  wide.addEventListener("change", orderColumns);
-  node.append(element("h1", "", strings.sandbox), layout);
+  const panelNav = createPanelNav([
+    { label: strings.code, node: workspace.editorPane, focus: workspace.focusEditor },
+    { label: strings.output, node: workspace.machinePane, focus: workspace.focusScreen },
+  ]);
+  const heading = element("div", "sandbox-heading");
+  const title = element("div");
+  title.append(element("h1", "", strings.sandbox), element("p", "", strings.sandboxIntro));
+  heading.append(title);
+  layout.append(workspace.editorPane, workspace.machinePane);
+  node.append(heading, examples(lessons, workspace.trySnippet), panelNav.node, layout);
   const snippet = takeDeviceSnippet();
   if (snippet !== undefined) queueMicrotask(() => workspace.trySnippet(snippet));
   return {
     node,
     dispose() {
-      wide.removeEventListener("change", orderColumns);
+      panelNav.dispose();
       workspace.dispose();
     },
   };

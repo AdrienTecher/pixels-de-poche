@@ -14,7 +14,7 @@ export const projects = (lessons: RenderedLesson[]) =>
 
 const covers = import.meta.glob<string>("./art/*.png", { eager: true, import: "default" });
 
-function coverFor({ id }: Project) {
+export function coverFor({ id }: Project) {
   return covers[`./art/${id.slice(3)}.png`];
 }
 

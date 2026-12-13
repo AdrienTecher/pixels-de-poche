@@ -15,6 +15,7 @@ import "./ui/styles/tokens.css";
 import "./ui/styles/site.css";
 import "./ui/styles/home.css";
 import "./ui/styles/workspace.css";
+import "./ui/styles/sandbox.css";
 
 interface Page {
   node: HTMLElement;
@@ -64,7 +65,7 @@ if (app) {
     }
     switch (route.kind) {
       case "home": page = homePage(lessons); break;
-      case "sandbox": page = sandboxPage(); break;
+      case "sandbox": page = sandboxPage(lessons); break;
       case "device": page = devicePage(pages["sur-ta-calculatrice"]); break;
       case "lesson": {
         const lesson = lessons.find(({ id }) => id === route.id);
