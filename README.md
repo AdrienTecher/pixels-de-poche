@@ -14,6 +14,8 @@ utilisées dans le cours. Vérifie le rythme du jeu sur ta calculatrice.
 - `pnpm check` — strict typecheck, unit tests, and every lesson solution run headless in
   MicroPython against `content/golden.json` (`pnpm golden --update` after a deliberate change).
 - `pnpm build`, `pnpm e2e` (Playwright, Chromium).
+- `pnpm test:games` plays all three project examples and solutions with simulated keys.
+  Add `--frames output-directory` to capture their final calculator screens.
 - `pnpm covers` regenerates the three original 256 × 144 game illustrations.
 - Spec: `docs/spec.md`. Lessons: `content/lessons/NN-slug.md`, format in
   `src/content/schema.ts`.

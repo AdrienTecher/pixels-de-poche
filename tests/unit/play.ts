@@ -7,7 +7,9 @@ import { FRAME_BYTES, Framebuffer } from "../../src/runtime/framebuffer.ts";
 const shim = (name: string) => readFileSync(new URL(`../../src/runtime/shims/${name}.py`, import.meta.url), "utf8");
 const shims = { kandinsky: shim("kandinsky"), ion: shim("ion"), time: shim("time") };
 
-export async function play(code: string, golden: GoldenSpec, check?: string) {
+export type Controller = (now: number, pixels: Uint8ClampedArray, keys: Int32Array) => void;
+
+export async function play(code: string, golden: GoldenSpec, check?: string, control?: Controller) {
   const schedule = [...golden.keys].sort((a, b) => a.at - b.at);
   const keys = new Int32Array(KEY_SLOTS);
   const pixels = new Uint8ClampedArray(FRAME_BYTES);
@@ -21,6 +23,7 @@ export async function play(code: string, golden: GoldenSpec, check?: string) {
         const step = schedule[next++]!;
         keys[KEYS[step.key]] = Number(step.down);
       }
+      if (now > 0) control?.(now, pixels, keys);
     },
   };
   clock.sleep(0);
