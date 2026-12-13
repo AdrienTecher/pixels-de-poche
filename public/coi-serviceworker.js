@@ -21,6 +21,23 @@ if (typeof window === 'undefined') {
         }
     });
 
+    // WebKit can fail to revalidate the worker script on a second run.
+    // Keep one complete, content-hashed script for this service worker's lifetime.
+    let interpreter;
+    async function load(request) {
+        const url = new URL(request.url);
+        if (request.method !== "GET" || url.origin !== self.location.origin ||
+            !/\/assets\/worker-[\w-]+\.js$/.test(url.pathname) || url.search) {
+            return fetch(request);
+        }
+        if (interpreter?.url !== request.url) {
+            const response = await fetch(request, { cache: "no-store" });
+            if (response.status !== 200) return response;
+            interpreter = { url: request.url, bytes: await response.arrayBuffer(), headers: response.headers };
+        }
+        return new Response(interpreter.bytes, { headers: interpreter.headers });
+    }
+
     self.addEventListener("fetch", function (event) {
         const r = event.request;
         if (r.cache === "only-if-cached" && r.mode !== "same-origin") {
@@ -33,7 +50,7 @@ if (typeof window === 'undefined') {
             })
             : r;
         event.respondWith(
-            fetch(request)
+            load(request)
                 .then((response) => {
                     if (response.status === 0) {
                         return response;
@@ -54,7 +71,6 @@ if (typeof window === 'undefined') {
                         headers: newHeaders,
                     });
                 })
-                .catch((e) => console.error(e))
         );
     });
 

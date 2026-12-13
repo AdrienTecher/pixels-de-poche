@@ -25,7 +25,12 @@ test("the last project's starter draws its wall of bricks", async ({ page }) => 
   await page.getByRole("button", { name: "Exécuter", exact: true }).click();
   // First brick: fill_rect(18, 54, 52, 14, (255, 130, 0)); green 130 survives RGB565 as 130.
   await expect.poll(() => pixel(page, 44, 60), { timeout: 10_000 }).toEqual([255, 130, 0, 255]);
-  await page.screenshot({ path: `test-results/live-rebonds-${test.info().project.name}.png` });
+  // Switching lessons must start a fresh interpreter in the same page.
+  await page.evaluate(() => { location.hash = "/lecon/00-bienvenue"; });
+  await expect.poll(() => pixel(page, 44, 60)).toEqual([255, 255, 255, 255]);
+  await page.getByRole("button", { name: "Exécuter", exact: true }).click();
+  await expect.poll(() => pixel(page, 160, 111), { timeout: 10_000 }).toEqual([255, 0, 0, 255]);
+  await page.screenshot({ path: `test-results/live-restart-${test.info().project.name}.png` });
 });
 
 test("code samples show <= as typed, without a ligature", async ({ page }) => {
