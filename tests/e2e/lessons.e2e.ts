@@ -183,3 +183,41 @@ test("aim the loupe at a single pixel even when the screen is scaled down", asyn
   await expect(loupe).toContainText("(255, 255, 255)");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test("take the entire course with known answers and bring the last script to the guide", async ({ page }) => {
+  // Synthetic navigation and runtime coverage. The ten interactive challenges remain self-assessed.
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await start(page);
+  for (const lesson of lessons) {
+    await test.step(lesson.id, async () => {
+      await expect(page.locator("h1")).toHaveText(lesson.title);
+      const editor = page.getByRole("textbox", { name: strings.editor });
+      await editor.click();
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.insertText(lesson.solution);
+      if (lesson.check) {
+        await page.getByRole("button", { name: strings.verify, exact: true }).click();
+      } else {
+        await page.getByRole("button", { name: strings.run, exact: true }).click();
+        await expect.poll(() => page.locator("canvas.screen").evaluate((screen: HTMLCanvasElement) =>
+          screen.getContext("2d")!.getImageData(0, 0, 320, 222).data.some((channel) => channel !== 255)),
+        { timeout: 10_000 }).toBe(true);
+        await expect(page.locator(".error-hint")).toHaveCount(0);
+        await page.getByRole("button", { name: strings.stop, exact: true }).click();
+        await page.getByRole("button", { name: strings.complete, exact: true }).click();
+      }
+      await expect(page.locator(".check-result")).toHaveText(strings.success);
+      await page.locator(".onward").click();
+    });
+  }
+  await expect(page.locator(".transfer-preview pre")).toHaveText(lessons.at(-1)!.solution);
+  await page.locator(".wordmark").click();
+  await expect(page.locator(".course-progress")).toHaveText(strings.completed(14, 14));
+  await page.reload();
+  await expect(page.locator(".lesson-card[data-status=reussie]")).toHaveCount(14);
+  await page.getByRole("link", { name: strings.create, exact: true }).click();
+  await expect(page.locator(".draw-button")).toBeVisible();
+  expect(errors).toEqual([]);
+});
