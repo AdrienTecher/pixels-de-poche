@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import MarkdownIt from "markdown-it";
 import { describe, expect, it } from "vitest";
 import { parseLesson } from "../../src/content/parse.ts";
@@ -19,6 +19,23 @@ const pixel = loadLesson("00-bienvenue");
 const house = loadLesson("01-rectangles");
 const sign = loadLesson("02-texte");
 const board = loadLesson("03-boucles");
+
+describe("standalone worked examples", () => {
+  // Essayer opens the entire block in a fresh interpreter. A snippet can
+  // compile yet still depend on imports or definitions from an earlier step.
+  const files = readdirSync(new URL("../../content/lessons/", import.meta.url)).sort();
+  for (const file of files.filter((name) => name.endsWith(".md"))) {
+    const lesson = loadLesson(file.slice(0, -3));
+    const examples = markdown.parse(lesson.body, {}).filter((token) =>
+      token.type === "fence" && token.info.trim().split(/\s+/)[0] === "python");
+    for (const [index, example] of examples.entries()) {
+      it(`runs ${lesson.id} example ${index + 1} by itself`, async () => {
+        const { frame } = await play(example.content, lesson.golden);
+        expect(frame.pixels.some((channel) => channel !== 255)).toBe(true);
+      });
+    }
+  }
+});
 
 describe("drawing checks", () => {
   it.each([
