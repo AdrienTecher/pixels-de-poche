@@ -5,6 +5,14 @@ kind: projet
 game:
   title: Serpentin
   instructions: "Tourne avec les flèches pour manger les graines rouges. Évite les bords et ta queue."
+prediction:
+  question: "La tête est en (4, 4) et avance vers la droite. Tu appuies sur la flèche du haut avant le prochain pas. Où arrive la tête ?"
+  options:
+    - { label: "(5, 4)", feedback: "C’est la case que la tête atteindrait en continuant tout droit." }
+    - { label: "(4, 3)", correct: true, feedback: "Pour monter, tu gardes la colonne 4 et tu enlèves 1 au numéro de ligne." }
+    - { label: "(4, 5)", feedback: "Ajouter 1 à la ligne fait descendre la tête." }
+hint: "Le nombre de graines mangées décide de la couleur suivante. Utilise ce même nombre avant de l’augmenter pour attribuer les points."
+observe: "Après une graine rouge puis une dorée, le score doit être de 4 et le corps doit compter cinq cases. La prochaine graine est rouge."
 starter: |
   from kandinsky import *
 
@@ -168,7 +176,7 @@ while True:
 
 `dx` et `dy` donnent le déplacement en cases. Avec `(1, 0)`, le serpent avance d’une case à droite. En mouvement vertical, `dy` est différent de zéro. Le serpent peut alors tourner à gauche ou à droite. Les deux tests suivants permettent le virage depuis une direction horizontale. Ainsi, une flèche opposée au déplacement ne fait pas demi-tour. Le dernier `return` garde la direction si aucun virage n’est accepté. L’affichage te permet de tester les flèches avant de faire bouger le corps.
 
-Comme dans la leçon 10, une pause de 10 millisecondes sépare deux lectures. Le dernier virage autorisé reste en mémoire jusqu’au déplacement, même si tu relâches la flèche.
+Comme dans la leçon 11, une pause de 10 millisecondes sépare deux lectures. Le dernier virage autorisé reste en mémoire jusqu’au déplacement, même si tu relâches la flèche.
 
 ## 3. Fais avancer et grandir le corps
 

@@ -2,6 +2,14 @@
 title: "Un écran qui répond aux touches"
 summary: "Fabrique un indicateur qui change quand tu tiens une flèche enfoncée."
 kind: interactif
+prediction:
+  question: "Tu tiens les deux flèches. Le programme teste d’abord la gauche avec if, puis la droite avec elif. Quel message s’affiche ?"
+  options:
+    - { label: "Gauche", correct: true, feedback: "Le premier test est vrai. Python exécute sa branche et ignore le elif." }
+    - { label: "Droite", feedback: "Python ne teste le elif que si la première condition est fausse. La gauche est enfoncée." }
+    - { label: "Les deux", feedback: "Le programme n’a pas encore de cas pour les deux touches. Cherche le premier test qui réussit." }
+hint: "Teste d’abord la situation la plus précise. Le mot and impose que les deux touches soient enfoncées au même instant."
+observe: "Tiens gauche, ajoute droite, puis relâche gauche. Tu dois lire « Gauche », « Les deux », puis « Droite »."
 starter: |
   from kandinsky import *
   from ion import *

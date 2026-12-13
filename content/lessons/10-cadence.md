@@ -2,6 +2,14 @@
 title: "Une vitesse réglée par l’horloge"
 summary: "Fais avancer un carré à intervalles réguliers et change sa cadence avec une touche."
 kind: interactif
+prediction:
+  question: "Le carré avance de 5 pixels toutes les 0,08 seconde. Quelle distance parcourt-il en quatre pas, loin des bords ?"
+  options:
+    - { label: "5 pixels", feedback: "C’est le déplacement d’un seul pas. Il y en a quatre." }
+    - { label: "40 pixels", feedback: "Tu aurais parcouru 40 pixels avec des pas de 10. Chaque pas en vaut ici cinq." }
+    - { label: "20 pixels", correct: true, feedback: "Quatre déplacements de 5 pixels donnent 20 pixels en 0,32 seconde." }
+hint: "Pour doubler la vitesse, garde les mêmes instants de dessin et change la distance parcourue à chacun."
+observe: "Tiens la flèche droite. Le carré orange doit avancer deux fois plus loin entre deux dessins. Quand tu relâches, il redevient bleu."
 starter: |
   from kandinsky import *
   from time import *

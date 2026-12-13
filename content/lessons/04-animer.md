@@ -2,6 +2,14 @@
 title: "Un carré traverse l’écran"
 summary: "Fais défiler un carré en effaçant son ancienne position à chaque déplacement."
 kind: interactif
+prediction:
+  question: "Tu dessines un carré de 24 pixels de côté à x = 20 puis à x = 28, à la même hauteur, sans rien effacer. Quelle largeur vois-tu en bleu ?"
+  options:
+    - { label: "24 pixels", feedback: "Il resterait 24 pixels si tu effaçais le premier carré. Ici, une partie dépasse à gauche." }
+    - { label: "48 pixels", feedback: "Les deux carrés se recouvrent. Seuls huit pixels dépassent à droite." }
+    - { label: "32 pixels", correct: true, feedback: "Le premier carré occupe 24 colonnes. Le deuxième en ajoute 8, pour un total de 32." }
+hint: "Commence par faire un aller entier. Garde l’attente dans la boucle et laisse la touche OK décider si le carré doit bouger."
+observe: "Maintiens OK pendant une seconde, puis relâche. Le carré doit repartir du même endroit, sans traînée, puis revenir à gauche."
 starter: |
   from kandinsky import *
   from time import *

@@ -2,6 +2,14 @@
 title: "Des points, des vies et une revanche"
 summary: "Fais une partie où chaque prise compte et où OK permet de rejouer."
 kind: interactif
+prediction:
+  question: "Tu pars avec deux vies. Tu rates un carré, puis tu en attrapes deux. Avant tout bonus, combien reste-t-il de vies ?"
+  options:
+    - { label: "0", feedback: "Tu n’as raté qu’un carré. Les deux prises suivantes augmentent le score." }
+    - { label: "1", correct: true, feedback: "Seul le carré raté coûte une vie. Les deux autres donnent deux points." }
+    - { label: "3", feedback: "Un carré attrapé donne un point. Pense à compter séparément les points et les vies." }
+hint: "Teste le score juste après avoir ajouté un point. Si tu fais le test à chaque tour, le jeu peut offrir plusieurs vies pour la même prise."
+observe: "Attrape quatre carrés de suite. Tu dois avoir trois vies au troisième point et encore trois au quatrième. Perds-les puis relance avec OK."
 starter: |
   from kandinsky import *
 

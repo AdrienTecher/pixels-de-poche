@@ -5,6 +5,14 @@ kind: projet
 game:
   title: La cueillette
   instructions: "Déplace le panier avec les flèches gauche et droite. Attrape les fruits orange et évite les bruns."
+prediction:
+  question: "Tu attrapes deux fruits mûrs et laisses tomber un fruit brun entre les deux. Tu avais trois vies. Quel est le résultat ?"
+  options:
+    - { label: "2 points, 3 vies", correct: true, feedback: "Les deux fruits mûrs rapportent chacun un point. Laisser passer le fruit brun préserve tes vies." }
+    - { label: "2 points, 2 vies", feedback: "Un fruit brun coûte une vie seulement si tu l’attrapes." }
+    - { label: "3 points, 3 vies", feedback: "Le fruit brun évité préserve tes vies. Seuls les deux fruits mûrs donnent des points." }
+hint: "Compte les prises mûres dans une variable distincte du score. Une perte de vie ou un bonus ramène ce compteur à zéro."
+observe: "Prends trois fruits mûrs en évitant les bruns. Le score doit passer de 2 à 4. Rate ensuite un fruit mûr pour tester la remise à zéro de la série."
 starter: |
   from kandinsky import *
   from ion import *

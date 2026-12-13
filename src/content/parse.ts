@@ -3,7 +3,7 @@
 import MarkdownIt from "markdown-it";
 import { parse as parseYaml } from "yaml";
 import { KEYS, type Result } from "../runtime/contract.ts";
-import type { ContentError, Game, GoldenSpec, KeyStep, Lesson, LessonKind } from "./schema.ts";
+import type { ContentError, Game, GoldenSpec, KeyStep, Lesson, LessonKind, Prediction } from "./schema.ts";
 
 const FRONTMATTER = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/;
 const ID = /^(\d{2})-[a-z0-9-]+$/;
@@ -17,32 +17,40 @@ function isRecord(value: unknown): value is Fields {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function text(value: unknown): value is string {
+function nonempty(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
 function parseGame(raw: unknown, body: string): Result<Game, string> {
-  if (!isRecord(raw) || !text(raw.title) || !text(raw.instructions)) {
+  if (!isRecord(raw) || !nonempty(raw.title) || !nonempty(raw.instructions)) {
     return { ok: false, error: "game.title et game.instructions requis pour un projet" };
   }
   const examples = markdown.parse(body, {}).filter((token) =>
     token.type === "fence" && token.info.trim() === "python jeu");
   const code = examples[0]?.content;
-  if (examples.length !== 1 || !text(code)) {
+  if (examples.length !== 1 || !nonempty(code)) {
     return { ok: false, error: "marque un seul exemple complet avec « python jeu »" };
   }
   return { ok: true, value: { title: raw.title, instructions: raw.instructions, code } };
 }
 
-function str(fields: Fields, key: string, required: true): Result<string, string>;
-function str(fields: Fields, key: string, required: false): Result<string | undefined, string>;
-function str(fields: Fields, key: string, required: boolean): Result<string | undefined, string> {
-  const value = fields[key];
-  if (value === undefined && !required) return { ok: true, value: undefined };
-  if (typeof value !== "string" || value.trim() === "") {
-    return { ok: false, error: `champ « ${key} » manquant ou vide` };
+function parsePrediction(raw: unknown): Result<Prediction, string> {
+  if (!isRecord(raw) || !nonempty(raw.question) || !Array.isArray(raw.options) || raw.options.length < 2) {
+    return { ok: false, error: "prediction doit proposer une question et au moins deux réponses" };
   }
-  return { ok: true, value: value.replace(/\s+$/, "") + (key === "title" || key === "summary" ? "" : "\n") };
+  const options: Prediction["options"] = [];
+  for (const option of raw.options) {
+    if (!isRecord(option) || !nonempty(option.label) || !nonempty(option.feedback)
+      || (option.correct !== undefined && typeof option.correct !== "boolean")) {
+      return { ok: false, error: "réponse de prediction invalide" };
+    }
+    options.push({ label: option.label, feedback: option.feedback, correct: option.correct === true });
+  }
+  if (new Set(options.map(({ label }) => label)).size !== options.length
+    || options.filter(({ correct }) => correct).length !== 1) {
+    return { ok: false, error: "prediction doit avoir des réponses distinctes dont une seule correcte" };
+  }
+  return { ok: true, value: { question: raw.question, options } };
 }
 
 function parseGolden(raw: unknown): Result<GoldenSpec, string> {
@@ -81,19 +89,24 @@ export function parseLesson(file: string, text: string): Result<Lesson, ContentE
   } catch (e) {
     return fail(`YAML invalide : ${(e as Error).message}`);
   }
-  const title = str(fields, "title", true);
-  const summary = str(fields, "summary", true);
-  const starter = str(fields, "starter", true);
-  const solution = str(fields, "solution", true);
-  const defi = str(fields, "defi", true);
-  const check = str(fields, "check", false);
-  for (const r of [title, summary, starter, solution, defi, check]) if (!r.ok) return fail(r.error);
+  const required = ["title", "summary", "starter", "solution", "defi", "hint", "observe"] as const;
+  const values = {} as Record<(typeof required)[number], string>;
+  for (const key of required) {
+    const value = fields[key];
+    if (!nonempty(value)) return fail(`champ « ${key} » manquant ou vide`);
+    values[key] = value.trimEnd();
+  }
+  const { title, summary, starter, solution, defi, hint, observe } = values;
+  const check = fields.check;
+  if (check !== undefined && !nonempty(check)) return fail("champ « check » invalide");
   const kind = fields.kind;
   if (typeof kind !== "string" || !KINDS.includes(kind as LessonKind)) {
     return fail(`kind doit valoir ${KINDS.join(", ")}`);
   }
   const golden = parseGolden(fields.golden);
   if (!golden.ok) return fail(golden.error);
+  const prediction = parsePrediction(fields.prediction);
+  if (!prediction.ok) return fail(prediction.error);
   const body = (match[2] ?? "").trim();
   if (body === "") return fail("corps de leçon vide");
   const game = kind === "projet" ? parseGame(fields.game, body) : undefined;
@@ -103,14 +116,17 @@ export function parseLesson(file: string, text: string): Result<Lesson, ContentE
     value: {
       id: stem,
       order: Number(idMatch[1]),
-      title: (title as { value: string }).value,
-      summary: (summary as { value: string }).value,
+      title,
+      summary,
       kind: kind as LessonKind,
       game: game?.value,
-      starter: (starter as { value: string }).value,
-      solution: (solution as { value: string }).value,
-      defi: (defi as { value: string }).value,
-      ...(check.ok && check.value ? { check: check.value } : {}),
+      prediction: prediction.value,
+      hint,
+      observe,
+      starter: starter + "\n",
+      solution: solution + "\n",
+      defi: defi + "\n",
+      ...(check ? { check: check.trimEnd() + "\n" } : {}),
       golden: golden.value,
       body,
     },

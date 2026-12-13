@@ -2,6 +2,14 @@
 title: "Une maison en rectangles"
 summary: "Dessine une maison avec une façade, deux fenêtres et une porte."
 kind: dessin
+prediction:
+  question: "Le mur commence à x = 80 et fait 160 pixels de large. Quelle est sa dernière colonne ?"
+  options:
+    - { label: "239", correct: true, feedback: "La colonne 80 compte déjà pour un pixel. En avançant de 159 colonnes, tu arrives à 239." }
+    - { label: "240", feedback: "À 240, tu as déjà avancé de 160 colonnes. Compte aussi celle du départ." }
+    - { label: "160", feedback: "160 donne la largeur du mur. Repère d’abord la colonne où commence le mur." }
+hint: "Les deux fenêtres ont la même hauteur de départ. Pour placer la porte, additionne son y et sa hauteur, puis compare avec le mur."
+observe: "Le bas de la porte et celui du mur sont sur la ligne 189. La ligne 190 est blanche."
 starter: |
   from kandinsky import *
 

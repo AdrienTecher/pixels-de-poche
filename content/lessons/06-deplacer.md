@@ -2,6 +2,14 @@
 title: "Pilote ton personnage"
 summary: "Déplace un personnage dans les quatre directions sans laisser de trace ni sortir de l’écran."
 kind: interactif
+prediction:
+  question: "Le carré mesure 20 pixels de haut. Sur cet écran de 222 lignes, quel y place son bord inférieur tout en bas ?"
+  options:
+    - { label: "221", feedback: "221 est la ligne du bas. La position y donne le haut du carré." }
+    - { label: "202", correct: true, feedback: "Il reste exactement 20 lignes, de 202 à 221 comprises." }
+    - { label: "200", feedback: "De 200 à 219, tu dessines bien 20 lignes. Il reste deux lignes vides en dessous." }
+hint: "Calcule les deux prochaines coordonnées avant d’effacer. Pour la couleur, une seule des quatre limites atteinte suffit."
+observe: "Maintiens deux flèches pour aller dans un coin. Longe le bord, puis reviens au centre. Le carré reste rouge sur le bord et redevient bleu au centre."
 starter: |
   from kandinsky import *
   from ion import *

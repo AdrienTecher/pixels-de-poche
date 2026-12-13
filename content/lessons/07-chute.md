@@ -2,6 +2,14 @@
 title: "Une pluie de carrés"
 summary: "Fais tomber trois gouttes indépendantes qui réapparaissent en haut de l’écran."
 kind: interactif
+prediction:
+  question: "La liste ys contient [38, 85, 130]. Tu ajoutes 4 à ys[1]. Quelle valeur vient de changer ?"
+  options:
+    - { label: "38", feedback: "La première valeur porte le numéro 0. Avance d’une place dans la liste." }
+    - { label: "130", feedback: "130 porte le numéro 2. Commence à compter à zéro." }
+    - { label: "85", correct: true, feedback: "L’indice 1 désigne la deuxième goutte. Sa nouvelle ordonnée vaut 89." }
+hint: "Choisis le pas juste avant de parcourir la liste des gouttes. Utilise ce même pas pour chacune."
+observe: "Pendant une chute, appuie sur la flèche du bas et relâche-la. Les trois gouttes doivent changer de vitesse ensemble sans changer de couloir."
 starter: |
   from kandinsky import *
   from time import *

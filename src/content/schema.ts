@@ -25,6 +25,11 @@ export interface Game {
   code: string;
 }
 
+export interface Prediction {
+  question: string;
+  options: { label: string; feedback: string; correct: boolean }[];
+}
+
 export interface Lesson {
   /** File stem, e.g. "00-bienvenue"; also the route segment. */
   id: string;
@@ -34,6 +39,11 @@ export interface Lesson {
   summary: string;
   kind: LessonKind;
   game?: Game;
+  /** A short, ungraded reasoning task before the worked example. */
+  prediction: Prediction;
+  /** A scaffold, followed by something observable on the screen. */
+  hint: string;
+  observe: string;
   /** Python the editor opens with. */
   starter: string;
   /** Reference solution; the golden runner executes it. */

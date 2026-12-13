@@ -2,6 +2,14 @@
 title: "Le passage qui détecte ton carré"
 summary: "Détecte quand un carré entre dans une zone et compte ses passages."
 kind: interactif
+prediction:
+  question: "Le carré occupe 26 colonnes à partir de x = 110. La zone grise commence à 136, à la même hauteur. Combien de colonnes ont-ils en commun ?"
+  options:
+    - { label: "Aucune", correct: true, feedback: "Le carré finit en 135. Décale-le d’un pixel à droite et les deux formes partageront la colonne 136." }
+    - { label: "Une", feedback: "À partir de 110, compte 26 colonnes en incluant celle du départ. Le bord droit est juste avant 136." }
+    - { label: "26", feedback: "Il faudrait que le carré soit entièrement dans la zone. Ici, son bord gauche est encore à l’extérieur." }
+hint: "Compare le contact actuel avec celui du tour précédent. Augmente le compteur au passage de False à True, puis mémorise le nouveau contact."
+observe: "Arrête-toi dans le passage. Le compteur doit rester à 1. Sors complètement puis entre par l’autre côté pour obtenir 2."
 starter: |
   from kandinsky import *
   from ion import *

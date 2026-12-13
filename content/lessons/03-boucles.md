@@ -2,6 +2,14 @@
 title: "Un damier sans dessiner chaque case"
 summary: "Remplis une grille en faisant parcourir ses lignes et ses colonnes par deux boucles."
 kind: dessin
+prediction:
+  question: "Deux boucles dessinent 3 rangées de 4 cases. Combien de fois le programme appelle-t-il la fonction qui dessine une case ?"
+  options:
+    - { label: "7", feedback: "Tu as additionné les dimensions. Compte quatre dessins pour chacune des trois rangées." }
+    - { label: "12", correct: true, feedback: "Chaque rangée demande quatre dessins. Trois rangées en demandent donc douze." }
+    - { label: "4", feedback: "Quatre dessins suffisent pour la première rangée. Il en reste encore deux." }
+hint: "Si tu alternes les couleurs avec le seul numéro de colonne, tu obtiens des bandes. Ajoute le numéro de ligne avant de tester le reste."
+observe: "Dans la première colonne, la case du haut est bleue, la suivante est blanche. Vérifie aussi qu’il n’y a aucun jour entre les cases."
 starter: |
   from kandinsky import *
 

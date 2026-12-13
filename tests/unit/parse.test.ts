@@ -21,8 +21,21 @@ describe("parseLesson", () => {
   });
 
   it("rejects an unknown key in golden.keys", () => {
-    const text = "---\ntitle: t\nsummary: s\nkind: dessin\nstarter: a\nsolution: b\ndefi: c\ngolden:\n  keys: [{at: 1, key: KEY_NOPE, down: true}]\n---\nbody";
+    const text = readFileSync(new URL("00-bienvenue.md", dir), "utf8")
+      .replace("ms: 500", "keys: [{at: 1, key: KEY_NOPE, down: true}]");
     expect(parseLesson("01-x.md", text).ok).toBe(false);
+  });
+
+  it("only accepts distinct prediction options with feedback and a single correct choice", () => {
+    const source = readFileSync(new URL("00-bienvenue.md", dir), "utf8");
+    for (const broken of [
+      source.replace("correct: true", "correct: false"),
+      source.replace("label:", "correct: true, label:"),
+      source.replace("feedback:", "missing:"),
+      source.replace("À droite", "Plus haut"),
+    ]) {
+      expect(parseLesson("00-x.md", broken)).toMatchObject({ ok: false });
+    }
   });
 
   it("reports malformed schedules without throwing or accepting prototype keys", () => {

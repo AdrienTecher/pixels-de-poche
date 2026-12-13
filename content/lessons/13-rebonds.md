@@ -5,6 +5,14 @@ kind: projet
 game:
   title: Rebonds
   instructions: "Déplace la raquette avec les flèches gauche et droite. Renvoie la balle pour casser les briques."
+prediction:
+  question: "La balle va de 3 pixels vers la droite et de 4 vers le bas. Elle rebondit au milieu de la raquette. Dans quel sens repart-elle ?"
+  options:
+    - { label: "En bas à droite", feedback: "Si elle continuait vers le bas, elle traverserait la raquette." }
+    - { label: "En haut à gauche", feedback: "Pour aller à gauche, il faudrait aussi inverser son déplacement horizontal." }
+    - { label: "En haut à droite", correct: true, feedback: "Le déplacement vertical change de signe. Au milieu, la balle garde son mouvement horizontal." }
+hint: "Repère le centre de la balle par rapport au bord gauche de la raquette. Compare cette distance aux deux limites qui séparent les trois zones."
+observe: "Relance trois fois. Place le bord gauche, le centre puis le bord droit sous la balle. Compare les trois trajectoires après le premier contact."
 starter: |
   from kandinsky import *
 

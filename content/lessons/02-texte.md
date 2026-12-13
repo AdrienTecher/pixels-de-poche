@@ -2,6 +2,14 @@
 title: "Une enseigne pour l’atelier"
 summary: "Écris une enseigne en couleur et compose une ligne de texte avec un nombre."
 kind: dessin
+prediction:
+  question: "Chaque caractère occupe 10 pixels. « Atelier » commence à x = 50. Où commence la case qui suit les sept lettres ?"
+  options:
+    - { label: "57", feedback: "Tu as compté un seul pixel par lettre. Chaque case en occupe dix." }
+    - { label: "119", feedback: "119 est la dernière colonne du « r ». Avance encore d’une colonne." }
+    - { label: "120", correct: true, feedback: "Les sept lettres occupent 70 pixels. La prochaine case commence à 50 + 70, donc à 120." }
+hint: "Écris d’abord le nombre dans places. Utilise str(places) pour le coller au texte et pense à l’espace après les deux-points."
+observe: "Change seulement la valeur de places en 12 et relance. Le nombre doit changer sur l’enseigne. Remets ensuite 7."
 starter: |
   from kandinsky import *
 

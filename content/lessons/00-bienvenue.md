@@ -2,6 +2,14 @@
 title: "Ton premier pixel"
 summary: "L’écran fait 320 sur 222 pixels. Tu vas en allumer un, puis une ligne."
 kind: dessin
+prediction:
+  question: "Le pixel rouge est en (160, 111). Tu gardes x à 160 et tu passes y à 171. Où se retrouve le pixel ?"
+  options:
+    - { label: "À droite", feedback: "Pour aller à droite, il faudrait augmenter x. Ici, le pixel reste dans la colonne 160." }
+    - { label: "Plus bas", correct: true, feedback: "Les lignes se comptent depuis le haut. En passant de 111 à 171, tu descends de 60 pixels." }
+    - { label: "Plus haut", feedback: "L’origine de cet écran est en haut à gauche. Regarde dans quel sens les numéros de ligne augmentent." }
+hint: "Dans range, la deuxième borne est exclue. Quel nombre vient juste après le dernier x à colorier ?"
+observe: "À la loupe, vérifie les deux bouts de la ligne. Le pixel (219, 50) est bleu et son voisin de droite est blanc."
 starter: |
   from kandinsky import *
 
