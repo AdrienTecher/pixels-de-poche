@@ -56,7 +56,11 @@ for (const project of [
 test("the course resumes and offers the sandbox only after all lessons are complete", async ({ page }) => {
   await openHome(page);
   await page.locator(".lesson-card").nth(5).click();
+  // Leaving during the editor download is covered separately. It deliberately
+  // records no visit, so wait until the pupil can actually use this lesson.
+  await expect(page.getByRole("textbox", { name: strings.editor })).toBeVisible();
   await page.locator(".wordmark").click();
+  await expect(page.locator(".hero-start")).toHaveAttribute("href", "#/lecon/05-touches");
   await page.reload();
   await page.getByRole("link", { name: strings.resume, exact: true }).click();
   await expect(page).toHaveURL(/05-touches$/);
