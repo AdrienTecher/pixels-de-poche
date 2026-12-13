@@ -87,6 +87,37 @@ const harvest = loadLesson("11-cueillette");
 const snake = loadLesson("12-serpentin");
 const bricks = loadLesson("13-rebonds");
 
+describe("replaying the three games", () => {
+  it.each([
+    { lesson: harvest, x: 75, y: 100 },
+    { lesson: snake, x: 70, y: 108 },
+    { lesson: bricks, x: 58, y: 112 },
+  ])("waits for OK and clears the replay message in $lesson.id", async ({ lesson, x, y }) => {
+    // Let each unplayed game end. Only the “OK pour rejouer” prompt uses
+    // black ink in this part of the screen, even when the fruit is falling.
+    const round = async (code: string, replay: boolean) => {
+      const { frame, cut } = await play(code, {
+        seed: 1234, ms: 20_240,
+        keys: replay ? [
+          { at: 20_000, key: "KEY_OK", down: true },
+          { at: 20_120, key: "KEY_OK", down: false },
+        ] : [],
+      });
+      expect(cut).toBe(true);
+      for (let row = y; row < y + 18; row++) {
+        for (let column = x; column < x + 20; column++) {
+          if (frame.getPixel565(column, row) === 0) return true;
+        }
+      }
+      return false;
+    };
+    for (const code of [lesson.game!.code, lesson.solution]) {
+      expect(await round(code, false)).toBe(true);
+      expect(await round(code, true)).toBe(false);
+    }
+  });
+});
+
 describe("projects assembled from the lesson steps", () => {
   it.each([
     { lesson: harvest, drawing: "panier = 136", helper: "prise", demo: "fill_rect(136", game: "while True:", imports: ["from random import *"], colors: [] },
