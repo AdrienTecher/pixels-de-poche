@@ -7,5 +7,11 @@ export default defineConfig({
   base: "/pixels-de-poche/",
   appType: "mpa",
   worker: { format: "es" },
-  build: { target: "es2022", license: { fileName: "licenses.md" } },
+  build: {
+    target: "es2022",
+    // Let the browser use unicode-range. Even a small embedded font subset
+    // would otherwise travel with the homepage CSS on every device.
+    assetsInlineLimit: (file) => /\.woff2?$/.test(file) ? false : undefined,
+    license: { fileName: "licenses.md" },
+  },
 });
