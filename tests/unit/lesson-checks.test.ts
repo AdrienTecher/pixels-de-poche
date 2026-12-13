@@ -106,7 +106,7 @@ function section(code: string, from: string, until?: string): string {
 function step(body: string, index: number) {
   const part = body.split(/^## \d\. .+$/m)[index]!;
   const [prose] = part.split("```python");
-  const example = markdown.parse(part, {}).find((token) => token.type === "fence" && token.info === "python");
+  const example = markdown.parse(part, {}).find((token) => token.type === "fence" && token.info.startsWith("python"));
   if (!example) throw new Error(`Missing Python example for project step ${index}`);
   const imports = Array.from(prose!.matchAll(/`(from \w+ import \*)`/g), (match) => match[1]);
   return { prose: prose!, code: example.content, imports };
@@ -124,6 +124,8 @@ describe("projects assembled from the lesson steps", () => {
   ])("runs each step of $lesson.id", async ({ lesson, drawing, helper, demo, game, imports, colors }) => {
     const second = step(lesson.body, 2);
     const third = step(lesson.body, 3);
+    expect(lesson.game?.code).toBe(third.code);
+    expect(lesson.game?.code).not.toBe(lesson.solution);
     const starterImports = section(lesson.starter, "from kandinsky", "\n\n");
     const starterDefinitions = section(lesson.starter, "\n\n", drawing).trim();
     const newFunctions = section(second.code, `def ${helper}(`, demo);

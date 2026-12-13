@@ -2,6 +2,9 @@
 title: "Projet : Serpentin"
 summary: "Guide un serpent de case en case. Fais-le grandir sans heurter les bords ni son corps."
 kind: projet
+game:
+  title: Serpentin
+  instructions: "Tourne avec les flèches pour manger les graines rouges. Évite les bords et ta queue."
 starter: |
   from kandinsky import *
 
@@ -173,7 +176,7 @@ Garde les trois fonctions et ajoute `from random import *` aux imports. Ajoute `
 Retire le dessin de départ et la boucle de test. Ajoute `graine_libre`, `partie` et la boucle qui lance les parties.
 Tu peux aussi exécuter le bloc complet.
 
-```python
+```python jeu
 from kandinsky import *
 from ion import *
 from random import *

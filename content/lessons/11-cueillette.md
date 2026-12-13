@@ -2,6 +2,9 @@
 title: "Projet : La cueillette"
 summary: "Déplace un panier, attrape les fruits mûrs et laisse tomber les fruits pourris."
 kind: projet
+game:
+  title: La cueillette
+  instructions: "Déplace le panier avec les flèches gauche et droite. Attrape les fruits orange et évite les bruns."
 starter: |
   from kandinsky import *
   from ion import *
@@ -129,7 +132,7 @@ draw_string(str(prise(153, 179, 136)), 10, 45)
 
 Garde `deplace` dans l’éditeur et insère `prise` avant la boucle de jeu. Ajoute `from random import *` aux imports. Garde aussi le blanc et le bleu déjà définis. Remplace tout ce qui suit les fonctions par la partie ci-dessous. Le bloc contient ces mêmes fonctions pour que tu puisses l’essayer seul.
 
-```python
+```python jeu
 from kandinsky import *
 from ion import *
 from random import *

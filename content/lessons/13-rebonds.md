@@ -2,6 +2,9 @@
 title: "Projet : Rebonds"
 summary: "Renvoie une balle avec une raquette et franchis trois murs de briques."
 kind: projet
+game:
+  title: Rebonds
+  instructions: "Déplace la raquette avec les flèches gauche et droite. Renvoie la balle pour casser les briques."
 starter: |
   from kandinsky import *
 
@@ -164,7 +167,7 @@ Garde `mur` et `impact`. Ajoute `from ion import *` et `from time import *` aux 
 La balle fait 10 pixels de côté. La raquette a son haut à 198 et reste dans l’intervalle de 0 à 264.
 Enlève le dessin de départ en bas de l’éditeur. Ajoute `retire`, `manche` et la boucle qui lance les manches. Tu peux aussi essayer le bloc complet.
 
-```python
+```python jeu
 from kandinsky import *
 from ion import *
 from time import *

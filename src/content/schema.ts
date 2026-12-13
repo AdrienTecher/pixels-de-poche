@@ -18,6 +18,13 @@ export interface GoldenSpec {
   seed: number;
 }
 
+export interface Game {
+  title: string;
+  instructions: string;
+  /** Complete worked example, before the challenge. */
+  code: string;
+}
+
 export interface Lesson {
   /** File stem, e.g. "00-bienvenue"; also the route segment. */
   id: string;
@@ -26,6 +33,7 @@ export interface Lesson {
   /** One line shown on the course map. */
   summary: string;
   kind: LessonKind;
+  game?: Game;
   /** Python the editor opens with. */
   starter: string;
   /** Reference solution; the golden runner executes it. */

@@ -24,4 +24,20 @@ describe("parseLesson", () => {
     const text = "---\ntitle: t\nsummary: s\nkind: dessin\nstarter: a\nsolution: b\ndefi: c\ngolden:\n  keys: [{at: 1, key: KEY_NOPE, down: true}]\n---\nbody";
     expect(parseLesson("01-x.md", text).ok).toBe(false);
   });
+
+  it("reports malformed schedules without throwing or accepting prototype keys", () => {
+    const source = readFileSync(new URL("00-bienvenue.md", dir), "utf8");
+    for (const keys of ["foo", "[null]", "[{at: 0, key: toString, down: true}]"]) {
+      const r = parseLesson("00-x.md", source.replace("ms: 500", `keys: ${keys}`));
+      expect(r).toMatchObject({ ok: false, error: { message: expect.stringContaining("golden.keys") } });
+    }
+  });
+
+  it("requires exactly one explicitly designated game per project", () => {
+    const source = readFileSync(new URL("11-cueillette.md", dir), "utf8");
+    for (const code of [source.replace("python jeu", "python"), source.replace("python\n", "python jeu\n")]) {
+      const r = parseLesson("11-x.md", code);
+      expect(r).toMatchObject({ ok: false, error: { message: expect.stringContaining("python jeu") } });
+    }
+  });
 });
