@@ -281,6 +281,7 @@ for (const width of [320, 360, 390]) {
     await expect(verdict).toContainText("Utilise le bleu demandé");
     await expect(verdict).toBeInViewport({ ratio: 1 });
     await expect(verify).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".panel-nav [aria-current]")).toHaveText(strings.challenge);
     await expect(screen(page)).not.toBeFocused();
   });
 }

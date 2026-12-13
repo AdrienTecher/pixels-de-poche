@@ -79,7 +79,11 @@ export function lessonPage(lesson: RenderedLesson, lessons: RenderedLesson[]) {
     }
     const bounds = challenge.getBoundingClientRect();
     if (bounds.top < innerHeight && bounds.bottom > 0) {
-      (passed ? onward : result).scrollIntoView({ block: "nearest" });
+      if (panelNav.node.offsetHeight && bounds.height + 80 <= innerHeight) {
+        challenge.scrollIntoView({ block: "start" });
+      } else {
+        (passed ? onward : result).scrollIntoView({ block: "nearest" });
+      }
     }
   }
 

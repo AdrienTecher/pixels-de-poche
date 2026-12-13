@@ -31,7 +31,10 @@ export function createPanelNav(targets: Target[]) {
   function refresh() {
     scheduled = 0;
     if (!node.offsetHeight) return;
-    const line = node.getBoundingClientRect().bottom + Math.min(innerHeight * 0.25, 140);
+    // A run or a verdict can scroll the new panel into view from below.
+    // Use the middle of the readable area so a sliver of the previous
+    // panel above the calculator never takes its label.
+    const line = (node.getBoundingClientRect().bottom + innerHeight) / 2;
     let next = 0;
     if (window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2) {
       next = targets.length - 1;

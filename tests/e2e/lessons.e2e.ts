@@ -137,6 +137,7 @@ test("a small screen starts with the lesson and can reach each panel without res
   await nav.getByText(strings.output).tap();
   await expect(page.locator("canvas.screen")).toBeFocused();
   await expect(page.locator(".keypad")).toBeInViewport({ ratio: 1 });
+  await expect(nav.locator("[aria-current]")).toHaveText(strings.output);
   await nav.getByText(strings.challenge).tap();
   await expect(page.locator(".challenge h2")).toBeInViewport({ ratio: 1 });
   await nav.getByText(strings.lesson).tap();

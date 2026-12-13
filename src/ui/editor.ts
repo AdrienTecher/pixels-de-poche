@@ -72,6 +72,7 @@ export function createEditor(parent: HTMLElement, code: string, changed: (source
       keymap.of([indentWithTab]),
       EditorState.tabSize.of(4),
       EditorView.contentAttributes.of({
+        tabindex: "0",
         "aria-label": strings.editor, "aria-placeholder": strings.emptyEditor, "aria-describedby": "editor-keys",
         spellcheck: "false", autocapitalize: "off", autocorrect: "off",
       }),
