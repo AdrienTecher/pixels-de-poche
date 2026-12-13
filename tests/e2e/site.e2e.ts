@@ -78,7 +78,7 @@ test("Copy writes the editor contents to the clipboard", async ({ context, page 
 test("Examples require confirmation and preserve the original across reloads", async ({ page }) => {
   await page.goto(lessonPath);
   await enterCode(page, edited);
-  const example = page.getByRole("button", { name: strings.tryCode }).last();
+  const example = page.getByRole("button", { name: strings.tryCode, exact: true }).last();
   page.once("dialog", async (dialog) => {
     expect(dialog.message()).toBe(strings.confirmSnippet);
     await dialog.dismiss();
