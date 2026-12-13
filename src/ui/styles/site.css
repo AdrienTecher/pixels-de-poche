@@ -24,6 +24,10 @@ button { font: inherit; }
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
 }
+:where(pre, .console-log):focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
 
 .visually-hidden, .skip-link:not(:focus) {
   position: absolute;

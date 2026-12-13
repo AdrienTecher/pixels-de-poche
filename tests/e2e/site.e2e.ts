@@ -169,7 +169,7 @@ test("An on-screen key stays pressed until the pointer leaves or releases", asyn
 
 test("Keyboard traversal reaches every visible control", async ({ page }) => {
   await openRuntimePage(page, lessonPath);
-  const controls = page.locator(':is(a[href], button, summary, canvas[tabindex="0"], [contenteditable="true"]):visible');
+  const controls = page.locator(':is(a[href], button, summary, [tabindex="0"], [contenteditable="true"]):visible');
   const count = await controls.count();
   expect(count).toBeGreaterThan(15);
   await controls.evaluateAll((elements) => {

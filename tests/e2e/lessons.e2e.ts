@@ -151,6 +151,12 @@ test("opening a folded example preserves every character of the worked Python", 
   await page.waitForFunction(() => crossOriginIsolated, undefined, { timeout: 20_000 });
   const practice = page.locator(".code-example").last();
   const toggle = practice.getByRole("button", { name: strings.expandCode });
+  const code = practice.locator("pre");
+  await toggle.focus();
+  await page.keyboard.press("Tab");
+  await expect(code).toBeFocused();
+  await page.keyboard.press("PageDown");
+  await expect.poll(() => code.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
   await toggle.click();
   await expect(practice.getByRole("button", { name: strings.collapseCode })).toHaveAttribute("aria-expanded", "true");
   await practice.getByRole("button", { name: strings.collapseCode }).click();

@@ -104,6 +104,7 @@ export const strings = {
   showSolution: "Voir une solution",
   confirmSolution: "Ouvrir une solution dans l’éditeur ? Tu pourras revenir à ton code.",
   tryCode: "Essayer",
+  pythonExample: (n: number) => `Exemple Python ${n}`,
   confirmSnippet: "Ouvrir cet exemple ? Tu pourras revenir à ton code.",
   example: "Exemple",
   solution: "Solution",

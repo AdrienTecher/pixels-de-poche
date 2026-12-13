@@ -8,6 +8,7 @@ export function createConsole() {
   node.setAttribute("aria-label", strings.console);
   const log = element("div", "console-log");
   log.setAttribute("role", "log");
+  log.setAttribute("aria-label", strings.console);
   log.setAttribute("aria-live", "polite");
   const empty = element("p", "console-empty", strings.consoleEmpty);
   const output = element("pre");
@@ -23,6 +24,7 @@ export function createConsole() {
     const follow = log.scrollHeight - log.clientHeight - log.scrollTop < 8;
     if (output.parentNode !== log) {
       empty.remove();
+      log.tabIndex = 0;
       log.prepend(output);
     }
     output.textContent = tail;
@@ -36,6 +38,7 @@ export function createConsole() {
       scheduled = 0;
       tail = "";
       output.textContent = "";
+      log.removeAttribute("tabindex");
       log.replaceChildren(empty);
     },
     append(text: string) {

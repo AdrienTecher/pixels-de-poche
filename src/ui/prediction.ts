@@ -41,8 +41,8 @@ export function createPrediction({ id, prediction }: Pick<Lesson, "id" | "predic
 
 const blue = "#3446d6";
 const yellow = "#ffcc58";
-const red = "#db4037";
-const mint = "#13825b";
+const red = "#c73731";
+const mint = "#0b754e";
 const pale = "#ccd5ff";
 const ink = "#292855";
 const white = "#ffffff";
