@@ -14,7 +14,8 @@ function pixel(page: Page, x: number, y: number) {
 
 for (const project of [
   { title: "La cueillette", id: "11-cueillette", x: 140, y: 189, rgb: [0, 0, 255, 255] },
-  { title: "Serpentin", id: "12-serpentin", x: 35, y: 43, rgb: [239, 243, 231, 255] },
+  // Sample the gutter so a randomly placed seed can never cover the background.
+  { title: "Serpentin", id: "12-serpentin", x: 47, y: 43, rgb: [239, 243, 239, 255] },
   { title: "Rebonds", id: "13-rebonds", x: 44, y: 60, rgb: [255, 130, 0, 255] },
 ]) {
   test(`play ${project.title} before opening the lesson`, async ({ page }) => {
