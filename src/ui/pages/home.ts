@@ -1,7 +1,7 @@
 import type { CatalogEntry } from "virtual:catalog";
 import { createArcade, projects } from "../arcade.ts";
 import { element, link } from "../dom.ts";
-import { courseProgress, type Progress } from "../progress.ts";
+import { classroomMode, courseProgress, type Progress } from "../progress.ts";
 import { routes } from "../router.ts";
 import { lessonSprite } from "../sprite.ts";
 import { strings } from "../strings.ts";
@@ -76,6 +76,17 @@ export function homePage(lessons: CatalogEntry[]) {
     group.append(label, cards);
     course.append(group);
   }
-  node.append(hero, course);
+  const shared = element("section", "class-mode");
+  const info = element("div");
+  info.append(
+    element("h2", "", classroomMode ? strings.classroom : strings.sharedComputer),
+    element("p", "", classroomMode ? strings.classAdvice : strings.classIntro),
+  );
+  const fresh = link(classroomMode ? strings.classNext : strings.classStart, "?mode=classe", "button");
+  fresh.target = "_blank";
+  // An opener would give the next pupil a copy of this tab's sessionStorage.
+  fresh.rel = "noopener";
+  shared.append(info, fresh);
+  node.append(hero, course, shared);
   return { node, dispose: arcade.dispose };
 }

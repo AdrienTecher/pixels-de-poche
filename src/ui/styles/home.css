@@ -173,6 +173,19 @@ body:has(.game-dialog[open]) { overflow: hidden; }
 .course-heading h3 { font-size: 1.35rem; letter-spacing: -0.02em; }
 .course-range, .card-number { font: 600 0.82rem/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }
 .course-range { color: var(--ink-2); }
+.class-mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--rule);
+}
+.class-mode h2 { font-size: 1.3rem; }
+.class-mode p { margin-top: 0.4rem; max-width: 64ch; font-size: 1rem; color: var(--ink-2); }
+.class-mode a { min-height: 44px; max-width: 100%; }
 .lesson-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; padding: 0; margin: 0; list-style: none; }
 .part-projet .lesson-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lesson-card {

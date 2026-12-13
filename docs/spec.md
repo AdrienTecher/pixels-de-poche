@@ -195,6 +195,10 @@ indentation. Folding a long example leaves the full program available to « Essa
   Trials use `pdp:trial:<id>`. The original survives reloads until the pupil explicitly
   keeps the trial. `pdp:drawing` records 64 digits. If storage is blocked, the editor
   warns the pupil to download the file and keeps drafts in memory for this page.
+  With `?mode=classe`, the same keys use sessionStorage exclusively. The home page
+  opens a separate tab with no opener so a new pupil starts with blank progress. Do
+  not read personal drafts if sessionStorage is blocked. A class banner reminds the
+  pupil to export the script. Browser tab restoration can also restore session storage.
 - Calculator: an **original** device frame (never a copy of the NumWorks body or logo): rounded
   shell, dark bezel, the 320×222 canvas scaled by an integer factor where room allows
   (`image-rendering: pixelated`), and an on-screen pad: D-pad + OK + EXE + BACK (pointer events,

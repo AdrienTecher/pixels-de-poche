@@ -7,6 +7,7 @@ import pages from "virtual:pages";
 import { button, element, link } from "./ui/dom.ts";
 import { devicePage } from "./ui/pages/device.ts";
 import { homePage } from "./ui/pages/home.ts";
+import { classroomMode } from "./ui/progress.ts";
 import type { Program } from "./ui/program.ts";
 import { currentRoute, routes, type Route } from "./ui/router.ts";
 import { strings } from "./ui/strings.ts";
@@ -72,6 +73,11 @@ if (app) {
   nav.append(sandbox, device);
   bar.append(brand, nav);
   header.append(bar);
+  if (classroomMode) {
+    const notice = element("p", "class-notice");
+    notice.append(element("strong", "", strings.classroom), " · ", strings.classNotice);
+    header.append(notice);
+  }
   const main = element("main", "main");
   main.id = "contenu";
   const skip = link(strings.skip, "#contenu", "skip-link");

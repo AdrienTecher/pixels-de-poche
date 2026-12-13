@@ -2,6 +2,15 @@ import { isDrawing, mascot } from "./drawing.ts";
 
 export type Progress = "en-cours" | "reussie";
 
+// Choose once at page load. Hash navigation and reloads stay in the same
+// mode. A blocked classroom store must never fall back to personal drafts.
+export const classroomMode = typeof window !== "undefined"
+  && new URLSearchParams(window.location.search).get("mode") === "classe";
+
+function storage() {
+  return classroomMode ? sessionStorage : localStorage;
+}
+
 const progressKey = "pdp:progress";
 const lastLessonKey = "pdp:last-lesson";
 const drawingKey = "pdp:drawing";
@@ -12,7 +21,7 @@ const memory = new Map<string, string | undefined>();
 function read(key: string) {
   if (memory.has(key)) return memory.get(key);
   try {
-    return localStorage.getItem(key) ?? undefined;
+    return storage().getItem(key) ?? undefined;
   } catch {
     return undefined;
   }
@@ -20,8 +29,8 @@ function read(key: string) {
 
 function write(key: string, value: string | undefined, onFailure: "remember" | "preserve" = "remember"): boolean {
   try {
-    if (value === undefined) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
+    if (value === undefined) storage().removeItem(key);
+    else storage().setItem(key, value);
   } catch {
     if (onFailure === "remember") memory.set(key, value);
     return false;

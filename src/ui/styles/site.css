@@ -102,6 +102,16 @@ button { font: inherit; }
 }
 .site-nav a:hover, .site-nav a[aria-current] { color: var(--cobalt); text-decoration: underline; }
 
+.class-notice {
+  background: #e6e9ff;
+  color: #2332a8;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 0.96rem;
+  line-height: 1.35;
+  padding: 0.55rem 1rem;
+}
+
 .main {
   max-width: 1540px;
   margin: 0 auto;
