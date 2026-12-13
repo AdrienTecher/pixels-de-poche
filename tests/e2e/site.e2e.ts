@@ -135,8 +135,10 @@ test("Loupe samples the top-left pixel of the idle screen", async ({ page }) => 
   await expect(page.locator(".screen-readout")).toContainText("x 0 · y 0");
 });
 
-test("Touch holds open the loupe and releasing closes it", async ({ page, context }) => {
+test("Touch holds open the loupe and releasing closes it", async ({ page, context, isMobile }) => {
   await openRuntimePage(page, lessonPath);
+  if (isMobile) await page.getByRole("button", { name: strings.output, exact: true }).tap();
+  await expect(screen(page)).toBeInViewport({ ratio: 1 });
   const bounds = await screen(page).boundingBox();
   if (!bounds) throw new Error("Missing calculator screen");
   const session = await context.newCDPSession(page);
@@ -447,10 +449,12 @@ test.describe("without cross-origin isolation", () => {
     await expect(page).toHaveScreenshot("home.png", { animations: "disabled" });
   });
 
-  test("Visual baseline — isolation notice", async ({ page }) => {
+  test("Visual baseline — isolation notice", async ({ page, isMobile }) => {
     await page.addInitScript(() => sessionStorage.setItem("pdp:isolation-reloaded", "1"));
     await page.goto(sandboxPath);
     await expect(page.locator(".screen-notice")).toContainText(/navigation privée/i);
+    if (isMobile) await page.getByRole("button", { name: strings.output, exact: true }).tap();
+    await expect(page.locator(".screen-notice")).toBeInViewport({ ratio: 1 });
     await page.evaluate(() => document.fonts.ready);
     await expect(page).toHaveScreenshot("isolation-notice.png", { animations: "disabled" });
   });
