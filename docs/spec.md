@@ -154,18 +154,20 @@ Pages other than lessons: `content/pages/sur-ta-calculatrice.md` (same markdown 
 
 ### Screens
 
-- **Accueil** — first viewport shows the product working: the virtual calculator running a short
-  built-in animation (`src/ui/demo.py`), the name, one line (« Programme tes propres jeux en Python,
-  puis emporte-les sur ta NumWorks. ») and « Commencer ». Below: the course map in three parts
-  (Dessiner 00–03 · Faire bouger 04–10 · Projets 11–13), one card per lesson with number, title,
-  summary and progress state (pas commencée / en cours / réussie). Links to the sandbox and the
-  « Sur ta calculatrice » page.
-- **Leçon** — top bar (name, « Leçon N sur 13 », previous/next). Layout ≥ 1280 px: three columns,
-  prose (max 62ch) | editor | calculator+console. 900–1279: prose | (calculator over editor).
-  < 900: single column, calculator first, then editor, then prose. The défi card closes the prose:
-  statement + « Vérifier » (when the lesson has a check) or « J'ai réussi » (otherwise).
-  « Voir une solution » appears after one failed check or on demand, behind a confirm.
-- **Bac à sable** — editor + calculator, nothing else.
+- **Accueil** lets a pupil play any of the three games before opening the matching project.
+  Run the complete worked example from the lesson in the existing worker. Playing does not
+  reveal the défi solution, change progress or write to the editor. Wait for a deliberate
+  action before starting a game. The primary course action opens the last unfinished lesson,
+  falls back to the next unfinished one, then offers the sandbox after all 14 successes.
+  The map keeps every lesson accessible, including completed lessons.
+- **Leçon** uses one-based labels for the 14 stable, zero-based lesson IDs. On large screens
+  the instructions, editor and calculator stay side by side. On small screens lead with the
+  lesson and give direct access to instructions, code, screen and défi. Each lesson offers a
+  short prediction with explanatory feedback, independent of the défi. The défi provides a
+  hint, « Vérifier » for drawings or « J’ai réussi » for self-assessment, a solution behind
+  confirmation and a direct onward link on success.
+- **Bac à sable** offers a free editor and calculator with optional examples including the
+  lighthouse (`src/ui/demo.py`).
 - **Sur ta calculatrice** — how to move a script to a real NumWorks.
 
 ### Workspace (editor + calculator), shared by lesson and sandbox
@@ -173,12 +175,14 @@ Pages other than lessons: `content/pages/sur-ta-calculatrice.md` (same markdown 
 - CodeMirror 6, Python language, 4-space indent, line numbers, French aria labels.
   Toolbar: Exécuter (Ctrl/Cmd+Entrée) · Arrêter · Recommencer le code (confirm) · Télécharger le .py
   · Copier. The pupil's code autosaves per lesson to localStorage (`pdp:code:<id>`); progress in
-  `pdp:progress` (`{ [id]: "en-cours" | "reussie" }`).
+  `pdp:progress` (`{ [id]: "en-cours" | "reussie" }`). Trying an example or a solution
+  uses a separate draft per lesson. The original survives reloads until the pupil explicitly
+  keeps the trial. A blocked storage backend falls back to memory for this page.
 - Calculator: an **original** device frame (never a copy of the NumWorks body or logo): rounded
   shell, dark bezel, the 320×222 canvas scaled by an integer factor where room allows
   (`image-rendering: pixelated`), and an on-screen pad: D-pad + OK + EXE + BACK (pointer events,
   hold = key down). The canvas is focusable (`tabindex=0`); only when it has focus do keys go to
-  the program: arrows → arrow keys, Entrée → EXE, Espace → OK, Échap/Retour arrière → BACK /
+  the program: arrows → arrow keys, Entrée → EXE and OK, Espace → OK, Échap/Retour arrière → BACK /
   BACKSPACE. Running a program focuses the screen. Blur → `releaseAllKeys()`.
 - **Signature: the coordinate loupe.** Hovering (or touch-holding) the screen shows a magnifier of
   11×11 device pixels at 12 px each, the centre pixel ringed in the accent, with a mono readout
