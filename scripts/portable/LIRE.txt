@@ -1,0 +1,24 @@
+Pixels de poche hors connexion
+
+Il te faut Python 3.9 ou plus récent et un navigateur récent sur ton ordinateur.
+Le dossier contient les leçons, les exemples, les jeux, les polices et MicroPython.
+
+1. Extrais le fichier ZIP en entier et lance ouvrir.py avec Python.
+   Tu peux aussi garder le ZIP fermé et lancer une seule commande dans son dossier.
+   Sur Windows, tape    py pixels-de-poche.zip
+   Sur macOS ou Linux   python3 pixels-de-poche.zip
+
+2. Si le navigateur ne s’ouvre pas, copie le lien indiqué dans la fenêtre.
+   Garde-la ouverte pendant que tu joues. Pour arrêter, reviens dans la fenêtre
+   et appuie sur Ctrl + C.
+
+3. Pour commencer, ouvre « Ton premier pixel » et appuie sur « Exécuter ».
+   Pour dessiner et faire bouger ton personnage, ouvre « Bac à sable ».
+
+Le navigateur garde tes essais sur cet ordinateur quand il peut les enregistrer.
+Sur un ordinateur partagé, une autre personne qui utilise ton profil peut les voir.
+Clique sur « Télécharger le .py » pour emporter ton code. Choisis le même navigateur
+et la même adresse pour retrouver ta progression.
+
+Cette copie fonctionne sans Internet. Les liens vers NumWorks et le transfert
+par leur site nécessitent une connexion. La page locale ne transmet pas ton code.

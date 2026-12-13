@@ -7,5 +7,5 @@ export default defineConfig({
   base: "/pixels-de-poche/",
   appType: "mpa",
   worker: { format: "es" },
-  build: { target: "es2022" },
+  build: { target: "es2022", license: { fileName: "licenses.md" } },
 });
